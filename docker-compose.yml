@@ -1,0 +1,14 @@
+# UNTESTED. Put an HTTPS reverse proxy in front before exposing this beyond a trusted network,
+# and set COOKIE_SECURE=true once it is served over HTTPS.
+services:
+  kayron-erp:
+    build: .
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      APP_MODE: production
+      COOKIE_SECURE: "false"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:?set ADMIN_PASSWORD in your shell or .env (min 10 chars)}"
+    volumes: ["kayron-data:/data"]
+    restart: unless-stopped
+volumes:
+  kayron-data:
