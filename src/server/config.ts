@@ -9,6 +9,7 @@ const rawMode = (process.env.APP_MODE || 'demo').toLowerCase();
 export const config = {
   version: '3.0.0',
   mode: (['development', 'demo', 'production'].includes(rawMode) ? rawMode : 'demo') as AppMode,
+  trustProxy: String(process.env.TRUST_PROXY || 'false') === 'true',
   port: Number(process.env.PORT || 3000),
   host: process.env.HOST || '127.0.0.1',
   dataDir: path.resolve(ROOT, process.env.DATA_DIR || './data'),
