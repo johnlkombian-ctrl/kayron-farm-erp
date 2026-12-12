@@ -129,5 +129,36 @@ export function seedDemo(db: DB) {
       lines: [{ account_code: '5000', debit: toMinor(1200), farm_id: f2 }, { account_code: '2000', credit: toMinor(1200), farm_id: f2 }] });
     const b1 = Number(db.prepare("INSERT INTO supplier_invoices(bill_no,supplier_id,supplier_invoice_no,farm_id,invoice_date,due_date,total,journal_id,created_by) VALUES(?,?,'TFM-3301',?,?,?,?,?,?)").run(billNo, feedMill, f2, iso(-40), iso(-26), toMinor(1200), bj, acct).lastInsertRowid);
     db.prepare("INSERT INTO supplier_invoice_lines(invoice_id,description,qty,amount,expense_account_code) VALUES(?,'Feed milling and mixing service',1,?,'5000')").run(b1, toMinor(1200));
+    // ---- People, equipment and quality (Releases 10-12). Payroll rates are deliberately left blank. ----
+    const emp = db.prepare("INSERT INTO employees(emp_no,farm_id,name,phone,momo_number,job_title,department,employment_type,pay_basis,base_rate,ssnit_member,paye_applies,pay_method,cost_centre_id,start_date) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'MOBILE_MONEY',?,?)");
+    const E = (farm: number, name: string, job: string, dept: string, type: string, basis: string, rate: number, cc: number, start: string) =>
+      Number(emp.run(nextSeq(db, 'employee', 'EMP', 4), farm, name, '024 555 ' + String(1000 + Math.floor(rate)).slice(-4), '024 555 ' + String(1000 + Math.floor(rate)).slice(-4), job, dept, type, basis, toMinor(rate), type === 'CASUAL' ? 0 : 1, type === 'CASUAL' ? 0 : 1, cc, start).lastInsertRowid);
+    const kwame = E(f1, 'Kwame Asante', 'Farm supervisor', 'Crops', 'PERMANENT', 'MONTHLY', 3200, 1, '2023-02-01');
+    const yaw = E(f1, 'Yaw Boateng', 'Tractor operator', 'Crops', 'PERMANENT', 'MONTHLY', 2400, 1, '2024-05-15');
+    const casual = E(f1, 'Abdul Rahman', 'Field hand', 'Crops', 'CASUAL', 'DAILY', 60, 1, '2026-03-01');
+    const efua = E(f2, 'Efua Owusu', 'Poultry attendant', 'Poultry', 'PERMANENT', 'MONTHLY', 2100, 2, '2024-09-01');
+    E(f2, 'Issah Alhassan', 'Night watchman', 'Admin', 'CONTRACT', 'MONTHLY', 1500, 2, '2025-01-10');
+    db.prepare("INSERT INTO employee_pay_items(employee_id,kind,name,amount,taxable) VALUES(?,'ALLOWANCE','Transport',?,1),(?,'ALLOWANCE','Transport',?,1)").run(kwame, toMinor(250), yaw, toMinor(150));
+    const att = db.prepare('INSERT OR IGNORE INTO attendance(employee_id,work_date,status,overtime_hours,user_id) VALUES(?,?,?,?,?)');
+    for (let i = 6; i >= 1; i--) { const d = iso(-i); if (d.slice(0, 7) !== iso(0).slice(0, 7)) continue;
+      att.run(kwame, d, 'PRESENT', 0, ids.fm1); att.run(yaw, d, i === 3 ? 'ABSENT' : 'PRESENT', i === 2 ? 2 : 0, ids.fm1); att.run(casual, d, i % 3 === 0 ? 'HALF_DAY' : 'PRESENT', 0, ids.fm1); att.run(efua, d, 'PRESENT', 0, ids.fm2); }
+    db.prepare("INSERT INTO leave_requests(employee_id,leave_type,from_date,to_date,days,reason,requested_by) VALUES(?,'ANNUAL',?,?,3,'Family funeral in Yendi',?)").run(efua, iso(8), iso(10), ids.fm2);
+    const as1 = db.prepare("INSERT INTO assets(asset_no,farm_id,name,category,make,model,serial_no,registration_no,purchase_date,cost,residual_value,useful_life_months,asset_account_code,meter_unit,meter_reading,condition,status,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+    const tractor = Number(as1.run(nextSeq(db, 'asset', 'EQ', 4), f1, 'Massey Ferguson tractor', 'TRACTOR', 'Massey Ferguson', '375', 'MF375-88121', 'GN 4471-21', '2024-03-10', toMinor(185000), toMinor(25000), 96, '1400', 'HOURS', 1840, 'GOOD', 'IN_SERVICE', ids.fm1).lastInsertRowid);
+    const pickup = Number(as1.run(nextSeq(db, 'asset', 'EQ', 4), f2, 'Toyota Hilux pickup', 'VEHICLE', 'Toyota', 'Hilux', 'AHTFR22G', 'NR 2290-24', '2024-08-01', toMinor(320000), toMinor(80000), 72, '1400', 'KM', 61250, 'FAIR', 'IN_SERVICE', ids.fm2).lastInsertRowid);
+    const pump = Number(as1.run(nextSeq(db, 'asset', 'EQ', 4), f1, 'Borehole pump (solar)', 'PUMP', 'Lorentz', 'PS2-1800', 'LZ-55102', null, '2025-01-20', toMinor(42000), 0, 120, '1400', 'NONE', 0, 'GOOD', 'IN_SERVICE', ids.fm1).lastInsertRowid);
+    const mp = db.prepare('INSERT INTO maintenance_plans(asset_id,task,every_days,every_meter,last_done_date,last_done_meter) VALUES(?,?,?,?,?,?)');
+    mp.run(tractor, 'Engine oil and filter change', null, 250, iso(-60), 1580); mp.run(tractor, 'Grease all nipples', 30, null, iso(-20), null);
+    mp.run(pickup, 'Full service', 180, 10000, iso(-150), 52000); mp.run(pump, 'Clean solar panels and check wiring', 90, null, iso(-95), null);
+    db.prepare("INSERT INTO work_orders(wo_no,asset_id,type,reported_date,description,priority,assigned_to,status,created_by) VALUES(?,?,'BREAKDOWN',?,'Front left tyre slow puncture; vehicle parked','HIGH','Alhassan Motors, Tamale','OPEN',?)").run(nextSeq(db, 'work_order', 'WO'), pickup, iso(-1), ids.fm2);
+    db.prepare("UPDATE assets SET status='UNDER_REPAIR' WHERE id=?").run(pickup);
+    const fo = inv.issueStock(db, a, { warehouse_id: wh1, item_id: diesel, qty: 60, movement_date: iso(-4), related_activity: 'ASSET:' + (db.prepare('SELECT asset_no FROM assets WHERE id=?').get(tractor) as any).asset_no, reference: 'Tractor fuel', cost_account_code: '5400' });
+    db.prepare("INSERT INTO fuel_logs(asset_id,log_date,litres,meter_reading,value,operator,user_id) VALUES(?,?,60,1840,?,'Yaw Boateng',?)").run(tractor, iso(-4), toMinor(fo.value), ids.store1);
+    const bio = db.prepare("SELECT id, items FROM qa_checklists WHERE area='BIOSECURITY'").get() as any; const qs: string[] = JSON.parse(bio.items);
+    const ans = qs.map((q, i) => ({ q, ok: i !== 0, note: i === 0 ? 'Footbath dry, disinfectant not changed since Monday' : null }));
+    const insp = Number(db.prepare("INSERT INTO qa_inspections(insp_no,farm_id,checklist_id,area,subject,insp_date,answers,score,result,inspector_id) VALUES(?,?,?,'BIOSECURITY','Layer house 1',?,?,?,'FAIL',?)")
+      .run(nextSeq(db, 'qa_inspection', 'INS'), f2, bio.id, iso(-2), JSON.stringify(ans), Math.round((qs.length - 1) / qs.length * 1000) / 10, ids.fm2).lastInsertRowid);
+    db.prepare("INSERT INTO qa_ncrs(ncr_no,farm_id,inspection_id,raised_date,area,description,severity,owner,due_date,raised_by) VALUES(?,?,?,?,'BIOSECURITY',?,'MAJOR','Efua Owusu',?,?)")
+      .run(nextSeq(db, 'qa_ncr', 'NCR'), f2, insp, iso(-2), qs[0] + ' — Footbath dry, disinfectant not changed since Monday', iso(1), ids.fm2);
   })();
 }

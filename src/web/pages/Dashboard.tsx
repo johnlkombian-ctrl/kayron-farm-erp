@@ -11,6 +11,8 @@ export function Dashboard() {
   const { farmId, can, me } = useAuth();
   const r = useLoad(() => get('/dashboard' + qs({ farm_id: farmId })), [farmId]);
   const ps = useLoad(() => get('/production/summary'), []);
+  const ts = useLoad(() => get('/trade/summary'), []);
+  const pa = useLoad(() => get('/people-assets/summary'), []);
   const scope = farmId ? me?.farms.find(f => f.id === farmId)?.name : 'all your farms';
   const first = (me?.user.name || '').split(/\s+/)[0];
   const quick = [
@@ -33,6 +35,15 @@ export function Dashboard() {
         { n: d.pending_approvals, label: 'adjustments or transfers waiting for approval', icon: 'check', kind: 'warn', to: '/inventory/adjustments', perm: 'inventory.read' },
         { n: ps.data?.vet?.overdue_vaccinations || 0, label: 'vaccinations overdue', icon: 'vet', kind: 'bad', to: '/vet/vaccinations', perm: 'vet.read' },
         { n: ps.data?.vet?.open_cases || 0, label: 'open animal health cases', icon: 'vet', kind: 'warn', to: '/vet/cases', perm: 'vet.read' },
+        { n: ts.data?.procurement?.to_approve || 0, label: 'requisitions or purchase orders to approve', icon: 'truck', kind: 'warn', to: '/procurement/orders', perm: 'procurement.approve' },
+        { n: ts.data?.sales?.overdue || 0, label: 'customer invoices overdue', icon: 'cedi', kind: 'bad', to: '/sales/invoices', perm: 'sales.read' },
+        { n: ts.data?.sales?.to_dispatch || 0, label: 'sales orders waiting to be dispatched', icon: 'cart', kind: 'warn', to: '/sales/orders', perm: 'sales.read' },
+        { n: ts.data?.procurement?.overdue || 0, label: 'supplier bills overdue', icon: 'ledger', kind: 'bad', to: '/procurement/bills', perm: 'procurement.read' },
+        { n: pa.data?.people?.leave_pending || 0, label: 'leave requests to decide', icon: 'people', kind: 'warn', to: '/hr/leave', perm: 'hr.approve' },
+        { n: pa.data?.payroll?.to_approve || 0, label: 'payroll runs waiting for approval', icon: 'wallet', kind: 'warn', to: '/payroll/runs', perm: 'payroll.approve' },
+        { n: pa.data?.equipment?.service_due || 0, label: 'machine services due', icon: 'gear', kind: 'warn', to: '/equipment/maintenance', perm: 'equipment.read' },
+        { n: pa.data?.equipment?.under_repair || 0, label: 'machines under repair', icon: 'gear', kind: 'bad', to: '/equipment/maintenance', perm: 'equipment.read' },
+        { n: pa.data?.quality?.overdue_ncrs || 0, label: 'quality NCRs past their due date', icon: 'check', kind: 'bad', to: '/quality/ncrs', perm: 'quality.read' },
       ].filter(a => a.n > 0 && can(a.perm));
       return <>
         <div className="cards">
@@ -45,11 +56,16 @@ export function Dashboard() {
           {!f && <><Card icon="alert" l="Low-stock items" v={d.low_stock_items} kind={d.low_stock_items ? 'warn' : 'good'} />
             <Card icon="clock" l="Expiring in 30 days" v={d.expiring_batches_30d} kind={d.expiring_batches_30d ? 'warn' : 'good'} /></>}
         </div>
-        {ps.data && Object.keys(ps.data).length > 0 && <div className="quick prod">
-          {ps.data.crops && <Link to="/crops/cycles"><span className="fi"><Icon name="crop" size={18} /></span><span><b>{num(ps.data.crops.area_ha, 1)} ha</b><small>{ps.data.crops.open_cycles} crop cycles in the ground</small></span></Link>}
-          {ps.data.poultry && <Link to="/poultry/flocks"><span className="fi"><Icon name="poultry" size={18} /></span><span><b>{num(ps.data.poultry.birds, 0)} birds</b><small>{ps.data.poultry.active_flocks} flocks · {num(ps.data.poultry.eggs_7d, 0)} eggs this week</small></span></Link>}
-          {ps.data.livestock && <Link to="/livestock/animals"><span className="fi"><Icon name="livestock" size={18} /></span><span><b>{num(ps.data.livestock.animals, 0)} animals</b><small>{ps.data.livestock.females} female</small></span></Link>}
-          {ps.data.vet && <Link to="/vet/cases"><span className="fi"><Icon name="vet" size={18} /></span><span><b>{ps.data.vet.open_cases} open cases</b><small>{ps.data.vet.overdue_vaccinations} vaccinations overdue · {ps.data.vet.on_withdrawal} on withdrawal</small></span></Link>}
+        {[ps.data, ts.data, pa.data].some(x => x && Object.keys(x).length > 0) && <div className="quick prod">
+          {ps.data?.crops && <Link to="/crops/cycles"><span className="fi"><Icon name="crop" size={18} /></span><span><b>{num(ps.data.crops.area_ha, 1)} ha</b><small>{ps.data.crops.open_cycles} crop cycles in the ground</small></span></Link>}
+          {ps.data?.poultry && <Link to="/poultry/flocks"><span className="fi"><Icon name="poultry" size={18} /></span><span><b>{num(ps.data.poultry.birds, 0)} birds</b><small>{ps.data.poultry.active_flocks} flocks · {num(ps.data.poultry.eggs_7d, 0)} eggs this week</small></span></Link>}
+          {ps.data?.livestock && <Link to="/livestock/animals"><span className="fi"><Icon name="livestock" size={18} /></span><span><b>{num(ps.data.livestock.animals, 0)} animals</b><small>{ps.data.livestock.females} female</small></span></Link>}
+          {ts.data?.sales && <Link to="/sales/invoices"><span className="fi"><Icon name="cart" size={18} /></span><span><b>{money(ts.data.sales.receivable)}</b><small>customers owe · {money(ts.data.sales.month_sales)} sold this month</small></span></Link>}
+          {ts.data?.procurement && <Link to="/procurement/bills"><span className="fi"><Icon name="truck" size={18} /></span><span><b>{money(ts.data.procurement.payable)}</b><small>owed to suppliers · {ts.data.procurement.to_receive} orders to receive</small></span></Link>}
+          {pa.data?.people && <Link to="/hr/attendance"><span className="fi"><Icon name="people" size={18} /></span><span><b>{pa.data.people.active} staff</b><small>{pa.data.people.present_today} at work today · {pa.data.people.on_leave} on leave</small></span></Link>}
+          {pa.data?.equipment && <Link to="/equipment/assets"><span className="fi"><Icon name="gear" size={18} /></span><span><b>{pa.data.equipment.total} machines</b><small>{pa.data.equipment.service_due} services due · {pa.data.equipment.open_work} open work orders</small></span></Link>}
+          {pa.data?.quality && <Link to="/quality/ncrs"><span className="fi"><Icon name="check" size={18} /></span><span><b>{pa.data.quality.open_ncrs} open NCRs</b><small>{pa.data.quality.last_score != null ? `average inspection score ${pa.data.quality.last_score}%` : 'no inspections in 30 days'}</small></span></Link>}
+          {ps.data?.vet && <Link to="/vet/cases"><span className="fi"><Icon name="vet" size={18} /></span><span><b>{ps.data.vet.open_cases} open cases</b><small>{ps.data.vet.overdue_vaccinations} vaccinations overdue · {ps.data.vet.on_withdrawal} on withdrawal</small></span></Link>}
         </div>}
         <div className="grid2">
           <div className="panel"><h3><Icon name="alert" size={18} />Needs attention</h3>
@@ -72,9 +88,9 @@ export function Dashboard() {
               <div><b>{j.description || j.journal_no}</b><small>{j.journal_no} · {j.journal_date}</small></div><span className="amt">{money(j.total)}<br /><Badge v={j.status} /></span></li>)}</ul>
               : <p className="muted">No journals yet.</p>}
             <p className="mt"><Link to="/accounting/journals">Open journals</Link></p></div>}
-          <div className="panel span2"><h3><Icon name="spark" size={18} />Coming to Kayron Farms</h3>
+          {d.unavailable.length > 0 && <div className="panel span2"><h3><Icon name="spark" size={18} />Coming to Kayron Farms</h3>
             <p className="muted" style={{ marginTop: 0 }}>These figures need modules that are still being built, so they are left out rather than estimated.</p>
-            <ul className="road">{d.unavailable.map((u: string) => <li key={u}>{u}</li>)}</ul></div>
+            <ul className="road">{d.unavailable.map((u: string) => <li key={u}>{u}</li>)}</ul></div>}
         </div></>;
     }}</Load></>;
 }

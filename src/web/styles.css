@@ -225,3 +225,21 @@ table.lines input, table.lines select { width: 100%; min-width: 0; }
   .modal .box { box-shadow: none !important; width: 100% !important; max-height: none !important; overflow: visible !important; }
   .invoice { border: 0; }
 }
+
+/* ---- People, equipment and quality ---- */
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.seg button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: .82rem; cursor: pointer; }
+.seg button:disabled { opacity: .6; cursor: default; }
+.seg button.on { background: var(--k-primary); border-color: var(--k-primary); color: #fff; }
+.seg button.on.bad { background: var(--red); border-color: var(--red); }
+.seg button.on.warn { background: var(--k-harvest); border-color: var(--k-harvest); color: #2a2110; }
+table.lines.att td { vertical-align: middle; padding: 6px; border-top: 1px solid var(--line); }
+ul.checklist, ol.checklist { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
+ul.checklist li { display: flex; gap: 8px; align-items: flex-start; }
+ul.checklist li small { display: block; color: var(--muted); }
+ul.checklist li.ok svg { color: var(--k-primary); } ul.checklist li.bad svg { color: var(--red); }
+ol.checklist.do li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+ol.checklist.do li input { grid-column: 1 / -1; }
+.small-list { margin: 8px 0; padding-left: 18px; font-size: .85rem; }
+.fi.bad { background: color-mix(in srgb, var(--red) 15%, transparent); color: var(--red); }
+.bar > select, .bar > input { width: auto; min-width: 180px; }
