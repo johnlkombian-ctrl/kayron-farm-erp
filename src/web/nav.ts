@@ -6,10 +6,10 @@ const P = (label: string, release: string, key: string): NavItem => ({ label, pa
 export const NAV: NavGroup[] = [
   { id: 'dash', label: 'Home', icon: 'home', section: 'Overview', items: [{ label: 'Farm dashboard', path: '/dashboard', perm: ['reports.read'] }] },
   { id: 'org', label: 'Farms', icon: 'farm', section: 'Overview', items: [{ label: 'Farms and locations', path: '/farms', perm: ['farms.read'] }, { label: 'Inter-farm transfers', path: '/inventory/transfers', perm: ['inventory.read'] }] },
-  { id: 'crop', label: 'Crops', icon: 'crop', section: 'Production', items: [P('Crop register and fields', 'Release 2', 'crops'), P('Crop cycles and harvests', 'Release 2', 'crop-cycles')] },
-  { id: 'poultry', label: 'Poultry', icon: 'poultry', section: 'Production', items: [P('Flocks and daily records', 'Release 3', 'poultry'), P('Egg production and hatchery', 'Release 3', 'eggs')] },
-  { id: 'livestock', label: 'Livestock', icon: 'livestock', section: 'Production', items: [P('Animal register and herds', 'Release 4', 'livestock'), P('Breeding and genealogy', 'Release 4', 'breeding')] },
-  { id: 'vet', label: 'Animal health', icon: 'vet', section: 'Production', items: [{ label: 'Medicine batches and recalls', path: '/inventory/batches', perm: ['inventory.read'] }, P('Health cases and vaccination', 'Release 5', 'vet')] },
+  { id: 'crop', label: 'Crops', icon: 'crop', section: 'Production', items: [{ label: 'Crop cycles and harvests', path: '/crops/cycles', perm: ['crops.read'] }, { label: 'Fields and crops', path: '/crops/fields', perm: ['crops.read'] }] },
+  { id: 'poultry', label: 'Poultry', icon: 'poultry', section: 'Production', items: [{ label: 'Flocks and daily records', path: '/poultry/flocks', perm: ['poultry.read'] }, { label: 'Hatchery', path: '/poultry/hatchery', perm: ['poultry.read'] }] },
+  { id: 'livestock', label: 'Livestock', icon: 'livestock', section: 'Production', items: [{ label: 'Animal register', path: '/livestock/animals', perm: ['livestock.read'] }, { label: 'Breeding and births', path: '/livestock/breeding', perm: ['livestock.read'] }] },
+  { id: 'vet', label: 'Animal health', icon: 'vet', section: 'Production', items: [{ label: 'Medicine batches and recalls', path: '/inventory/batches', perm: ['inventory.read'] }, { label: 'Health cases and treatments', path: '/vet/cases', perm: ['vet.read'] }, { label: 'Vaccinations and withdrawals', path: '/vet/vaccinations', perm: ['vet.read'] }] },
   { id: 'inv', label: 'Inventory', icon: 'box', section: 'Stock and trade', items: [
     { label: 'Items', path: '/inventory/items', perm: ['inventory.read'] }, { label: 'Stock on hand', path: '/inventory/stock', perm: ['inventory.read'] },
     { label: 'Receive stock', path: '/inventory/receive', perm: ['inventory.receive'] }, { label: 'Issue stock', path: '/inventory/issue', perm: ['inventory.issue'] },

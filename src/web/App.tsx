@@ -9,6 +9,7 @@ import { Farms } from './pages/Farms';
 import * as Inv from './pages/Inventory';
 import * as Acc from './pages/Accounting';
 import * as Adm from './pages/Admin';
+import * as Prod from './pages/Production';
 
 function Planned({ keyName }: { keyName: string }) {
   const p = PLANNED[keyName];
@@ -108,6 +109,14 @@ export function App() {
             <Route path="/" element={<Navigate to={can('reports.read') ? '/dashboard' : '/inventory/stock'} replace />} />
             <Route path="/dashboard" element={R(<Dashboard />, 'reports.read')} />
             <Route path="/farms" element={R(<Farms />, 'farms.read')} />
+            <Route path="/crops/cycles" element={R(<Prod.CropCycles />, 'crops.read')} />
+            <Route path="/crops/fields" element={R(<Prod.FieldsAndCrops />, 'crops.read')} />
+            <Route path="/poultry/flocks" element={R(<Prod.Flocks />, 'poultry.read')} />
+            <Route path="/poultry/hatchery" element={R(<Prod.Hatchery />, 'poultry.read')} />
+            <Route path="/livestock/animals" element={R(<Prod.Animals />, 'livestock.read')} />
+            <Route path="/livestock/breeding" element={R(<Prod.Breeding />, 'livestock.read')} />
+            <Route path="/vet/cases" element={R(<Prod.HealthCases />, 'vet.read')} />
+            <Route path="/vet/vaccinations" element={R(<Prod.Vaccinations />, 'vet.read')} />
             <Route path="/inventory/items" element={R(<Inv.Items />, 'inventory.read')} />
             <Route path="/inventory/stock" element={R(<Inv.Stock />, 'inventory.read')} />
             <Route path="/inventory/receive" element={R(<Inv.Receive />, 'inventory.receive')} />
