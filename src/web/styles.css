@@ -208,3 +208,20 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 .warn-text{color:#a26d08}
 @media (max-width:640px){.stats{grid-template-columns:1fr 1fr}.tiles{grid-template-columns:1fr}}
 .quick.prod a{align-items:flex-start}.quick.prod b{display:block;font-size:17px}.quick.prod small{display:block;color:var(--muted);font-weight:500}
+
+/* ---- Procurement and sales ---- */
+table.lines { width: 100%; border-collapse: collapse; }
+table.lines th { text-align: left; font-size: .78rem; color: var(--muted); font-weight: 600; padding: 4px 6px; }
+table.lines td { padding: 3px 4px; vertical-align: top; }
+table.lines input, table.lines select { width: 100%; min-width: 0; }
+.invoice { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+.invoice .inv-h { display: flex; justify-content: space-between; gap: 16px; border-bottom: 3px solid var(--k-primary); padding-bottom: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.invoice .inv-h small { display: block; color: var(--muted); margin-top: 2px; }
+.invoice .inv-h h3 { margin: 0; color: var(--k-primary); letter-spacing: .04em; }
+.invoice .right { text-align: right; }
+@media print {
+  .sidebar, .topbar, .tabbar, .noprint, .modal .modal-h button, .bar { display: none !important; }
+  .modal { position: static !important; background: none !important; }
+  .modal .box { box-shadow: none !important; width: 100% !important; max-height: none !important; overflow: visible !important; }
+  .invoice { border: 0; }
+}

@@ -27,7 +27,7 @@ export function dashboardRoutes(db: DB) {
     const pendingApprovals = u.permissions.has('inventory.approve')
       ? one(`SELECT (SELECT COUNT(*) FROM stock_adjustments WHERE status='PENDING_APPROVAL' AND ${farmSql(u, 'farm_id')}) + (SELECT COUNT(*) FROM stock_transfers WHERE status='DRAFT' AND ${farmSql(u, 'from_farm_id')}) c`).c : 0;
     const out: any = { generated_at: new Date().toISOString(), farms, locations: locs, inventory_value: invValue, low_stock_items: lowStock, expiring_batches_30d: expiring, expired_batches_on_hand: expired, pending_approvals: pendingApprovals,
-      unavailable: ['Accounts receivable/payable sub-ledgers (Releases 7-8)', 'Employees (Release 10)', 'Equipment condition (Release 11)'] };
+      unavailable: ['Employees (Release 10)', 'Equipment condition (Release 11)'] };
     if (canGL) {
       const ytd = acc.incomeStatement(db, yStart, t, glScope), mtd = acc.incomeStatement(db, mStart, t, glScope);
       const cash = db.prepare(`SELECT COALESCE(SUM(jl.debit)-SUM(jl.credit),0) b FROM journal_lines jl JOIN journals j ON j.id=jl.journal_id JOIN accounts a ON a.id=jl.account_id WHERE a.is_cash=1 AND j.status IN ('POSTED','REVERSED') AND ${glScope}`).get() as any;
