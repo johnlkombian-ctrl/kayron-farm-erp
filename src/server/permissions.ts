@@ -37,36 +37,51 @@ export const PERMISSIONS: Record<string, string> = {
   'sales.write': 'Manage customers and prices, take orders, dispatch and invoice',
   'sales.receive': 'Record customer payments',
   'sales.credit': 'Issue credit notes',
+  'hr.read': 'View employees, attendance and leave',
+  'hr.write': 'Manage employees, attendance and leave requests',
+  'hr.approve': 'Approve or reject leave',
+  'payroll.read': 'View payroll runs and payslips',
+  'payroll.prepare': 'Prepare payroll runs',
+  'payroll.approve': 'Approve payroll runs (posts wages to the ledger)',
+  'payroll.pay': 'Pay staff and remit PAYE and SSNIT',
+  'payroll.settings': 'Enter PAYE bands and SSNIT rates',
+  'equipment.read': 'View equipment, maintenance and fuel',
+  'equipment.write': 'Manage equipment, work orders, maintenance plans and fuel',
+  'equipment.depreciate': 'Run monthly depreciation',
+  'quality.read': 'View checklists, inspections and NCRs',
+  'quality.write': 'Record inspections and raise or action NCRs',
+  'quality.close': 'Verify and close NCRs; manage checklists',
   'reports.read': 'View reports and dashboard',
   'reports.export': 'Export reports',
 };
 const ALL = Object.keys(PERMISSIONS);
-const READ_ALL = ALL.filter(p => p.endsWith('.read'));
+const READ_ALL = ALL.filter(p => p.endsWith('.read') && !['hr.read', 'payroll.read'].includes(p));
 const INV_OPS = ['inventory.read', 'inventory.receive', 'inventory.issue', 'inventory.transfer', 'inventory.adjust'];
 const PROD_ALL = ['crops.read', 'crops.write', 'poultry.read', 'poultry.write', 'livestock.read', 'livestock.write', 'vet.read', 'vet.write'];
 const PROD_READ = ['crops.read', 'poultry.read', 'livestock.read', 'vet.read'];
+const QA_FIELD = ['quality.read', 'quality.write'];
 
 export interface RoleDef { name: string; description: string; permissions: string[]; allFarms: boolean }
 export const SYSTEM_ROLES: RoleDef[] = [
   { name: 'Managing Director', description: 'Owner-level access to all enterprise information', permissions: ALL, allFarms: true },
   { name: 'Group Farm Manager', description: 'Oversees all farms', allFarms: true,
-    permissions: ['farms.read', 'farms.write', ...INV_OPS, 'inventory.items', 'inventory.approve', 'inventory.recall', 'accounting.read', 'reports.read', 'reports.export', 'audit.read', ...PROD_ALL, 'procurement.read', 'procurement.approve', 'sales.read'] },
+    permissions: ['farms.read', 'farms.write', ...INV_OPS, 'inventory.items', 'inventory.approve', 'inventory.recall', 'accounting.read', 'reports.read', 'reports.export', 'audit.read', ...PROD_ALL, 'procurement.read', 'procurement.approve', 'sales.read', 'hr.read', 'hr.approve', 'payroll.read', 'payroll.approve', 'equipment.read', 'equipment.write', 'quality.read', 'quality.write', 'quality.close'] },
   { name: 'Farm Manager', description: 'Manages assigned farms', allFarms: false,
-    permissions: ['farms.read', ...INV_OPS, 'inventory.approve', 'accounting.read', 'reports.read', 'reports.export', ...PROD_ALL, 'procurement.read', 'procurement.write', 'procurement.receive', 'sales.read', 'sales.write'] },
-  { name: 'Crop Supervisor', description: 'Crop operations', allFarms: false, permissions: ['farms.read', 'inventory.read', 'inventory.issue', 'reports.read', 'crops.read', 'crops.write'] },
-  { name: 'Poultry Supervisor', description: 'Poultry operations', allFarms: false, permissions: ['farms.read', 'inventory.read', 'inventory.issue', 'reports.read', 'poultry.read', 'poultry.write', 'vet.read'] },
-  { name: 'Livestock Supervisor', description: 'Livestock operations', allFarms: false, permissions: ['farms.read', 'inventory.read', 'inventory.issue', 'reports.read', 'livestock.read', 'livestock.write', 'vet.read'] },
-  { name: 'Veterinary Officer', description: 'Veterinary and biosecurity', allFarms: false, permissions: ['farms.read', 'inventory.read', 'inventory.issue', 'inventory.recall', 'vet.read', 'vet.write', 'poultry.read', 'livestock.read'] },
+    permissions: ['farms.read', ...INV_OPS, 'inventory.approve', 'accounting.read', 'reports.read', 'reports.export', ...PROD_ALL, 'procurement.read', 'procurement.write', 'procurement.receive', 'sales.read', 'sales.write', 'hr.read', 'hr.write', 'hr.approve', 'equipment.read', 'equipment.write', ...QA_FIELD] },
+  { name: 'Crop Supervisor', description: 'Crop operations', allFarms: false, permissions: ['farms.read', 'inventory.read', 'inventory.issue', 'reports.read', 'crops.read', 'crops.write', ...QA_FIELD] },
+  { name: 'Poultry Supervisor', description: 'Poultry operations', allFarms: false, permissions: ['farms.read', 'inventory.read', 'inventory.issue', 'reports.read', 'poultry.read', 'poultry.write', 'vet.read', ...QA_FIELD] },
+  { name: 'Livestock Supervisor', description: 'Livestock operations', allFarms: false, permissions: ['farms.read', 'inventory.read', 'inventory.issue', 'reports.read', 'livestock.read', 'livestock.write', 'vet.read', ...QA_FIELD] },
+  { name: 'Veterinary Officer', description: 'Veterinary and biosecurity', allFarms: false, permissions: ['farms.read', 'inventory.read', 'inventory.issue', 'inventory.recall', 'vet.read', 'vet.write', 'poultry.read', 'livestock.read', ...QA_FIELD] },
   { name: 'Accountant', description: 'Accounting and finance', allFarms: true,
-    permissions: ['farms.read', 'inventory.read', 'accounting.read', 'accounting.journal', 'accounting.post', 'accounting.voucher', 'accounting.coa', 'accounting.periods', 'reports.read', 'reports.export', 'procurement.read', 'procurement.pay', 'sales.read', 'sales.receive', 'sales.credit'] },
+    permissions: ['farms.read', 'inventory.read', 'accounting.read', 'accounting.journal', 'accounting.post', 'accounting.voucher', 'accounting.coa', 'accounting.periods', 'reports.read', 'reports.export', 'procurement.read', 'procurement.pay', 'sales.read', 'sales.receive', 'sales.credit', 'hr.read', 'payroll.read', 'payroll.prepare', 'payroll.pay', 'payroll.settings', 'equipment.read', 'equipment.depreciate'] },
   { name: 'Storekeeper', description: 'Warehouse and stores', allFarms: false, permissions: ['farms.read', ...INV_OPS, 'inventory.items', 'procurement.read', 'procurement.receive', 'sales.read'] },
   { name: 'Procurement Officer', description: 'Purchasing and suppliers', allFarms: false, permissions: ['farms.read', 'inventory.read', 'inventory.items', 'reports.read', 'procurement.read', 'procurement.write'] },
   { name: 'Sales Officer', description: 'Sales and customers', allFarms: false, permissions: ['farms.read', 'inventory.read', 'reports.read', 'sales.read', 'sales.write', 'sales.receive'] },
-  { name: 'HR Officer', description: 'Human resources', allFarms: false, permissions: ['farms.read'] },
-  { name: 'Equipment Officer', description: 'Equipment and maintenance', allFarms: false, permissions: ['farms.read', 'inventory.read', 'inventory.issue'] },
-  { name: 'Quality Assurance Officer', description: 'Quality and food safety', allFarms: false, permissions: ['farms.read', 'inventory.read', 'inventory.recall', 'reports.read', ...PROD_READ] },
+  { name: 'HR Officer', description: 'Human resources', allFarms: false, permissions: ['farms.read', 'hr.read', 'hr.write', 'payroll.read', 'payroll.prepare'] },
+  { name: 'Equipment Officer', description: 'Equipment and maintenance', allFarms: false, permissions: ['farms.read', 'inventory.read', 'inventory.issue', 'equipment.read', 'equipment.write'] },
+  { name: 'Quality Assurance Officer', description: 'Quality and food safety', allFarms: false, permissions: ['farms.read', 'inventory.read', 'inventory.recall', 'reports.read', ...PROD_READ, 'quality.read', 'quality.write', 'quality.close'] },
   { name: 'Field Worker', description: 'Field data capture', allFarms: false, permissions: ['inventory.read', 'crops.read', 'poultry.read', 'livestock.read'] },
-  { name: 'Auditor', description: 'Read-only audit access', allFarms: true, permissions: [...READ_ALL, 'audit.read', 'reports.export'] },
+  { name: 'Auditor', description: 'Read-only audit access', allFarms: true, permissions: [...READ_ALL, 'hr.read', 'payroll.read', 'audit.read', 'reports.export'] },
   { name: 'System Administrator', description: 'Technical administration only (no financial posting)', allFarms: false,
     permissions: ['farms.read', 'farms.write', 'users.manage', 'roles.manage', 'audit.read', 'settings.manage', 'backup.manage'] },
 ];

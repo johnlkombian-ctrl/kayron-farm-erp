@@ -11,6 +11,8 @@ import * as Acc from './pages/Accounting';
 import * as Adm from './pages/Admin';
 import * as Prod from './pages/Production';
 import * as Trade from './pages/Trade';
+import * as People from './pages/People';
+import * as Assets from './pages/Assets';
 
 function Planned({ keyName }: { keyName: string }) {
   const p = PLANNED[keyName];
@@ -26,6 +28,9 @@ const QUICK: { label: string; path: string; icon: string; perm: string[] }[] = [
   { label: 'Sales order', path: '/sales/orders', icon: 'cart', perm: ['sales.write'] },
   { label: 'Record customer payment', path: '/sales/invoices', icon: 'cedi', perm: ['sales.receive'] },
   { label: 'Purchase order', path: '/procurement/orders', icon: 'truck', perm: ['procurement.write'] },
+  { label: 'Attendance register', path: '/hr/attendance', icon: 'people', perm: ['hr.write'] },
+  { label: 'Report a machine fault', path: '/equipment/assets', icon: 'gear', perm: ['equipment.write'] },
+  { label: 'Quality inspection', path: '/quality/inspections', icon: 'check', perm: ['quality.write'] },
   { label: 'Payment or receipt voucher', path: '/accounting/vouchers', icon: 'ledger', perm: ['accounting.voucher'] },
   { label: 'Stocktake', path: '/inventory/stocktake', icon: 'check', perm: ['inventory.adjust'] },
   { label: 'Farms and locations', path: '/farms', icon: 'farm', perm: ['farms.write'] },
@@ -128,6 +133,16 @@ export function App() {
             <Route path="/sales/orders" element={R(<Trade.SalesOrders />, 'sales.read')} />
             <Route path="/sales/invoices" element={R(<Trade.Invoices />, 'sales.read', 'sales.receive')} />
             <Route path="/sales/customers" element={R(<Trade.Customers />, 'sales.read', 'sales.receive')} />
+            <Route path="/hr/employees" element={R(<People.Employees />, 'hr.read', 'payroll.read')} />
+            <Route path="/hr/attendance" element={R(<People.Attendance />, 'hr.read')} />
+            <Route path="/hr/leave" element={R(<People.Leave />, 'hr.read')} />
+            <Route path="/payroll/runs" element={R(<People.PayrollRuns />, 'payroll.read')} />
+            <Route path="/payroll/settings" element={R(<People.PayrollSettings />, 'payroll.read', 'payroll.settings')} />
+            <Route path="/equipment/assets" element={R(<Assets.Equipment />, 'equipment.read')} />
+            <Route path="/equipment/maintenance" element={R(<Assets.Maintenance />, 'equipment.read')} />
+            <Route path="/quality/inspections" element={R(<Assets.Inspections />, 'quality.read')} />
+            <Route path="/quality/ncrs" element={R(<Assets.Ncrs />, 'quality.read')} />
+            <Route path="/quality/checklists" element={R(<Assets.Checklists />, 'quality.read')} />
             <Route path="/inventory/items" element={R(<Inv.Items />, 'inventory.read')} />
             <Route path="/inventory/stock" element={R(<Inv.Stock />, 'inventory.read')} />
             <Route path="/inventory/receive" element={R(<Inv.Receive />, 'inventory.receive')} />
