@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useMemo, useState, createContext, useContext, useCallback } from 'react';
 import { ApiError } from './api';
+import { Icon } from './icons';
 
 // ---------- toast ----------
 const T = createContext<(m: string, kind?: 'ok' | 'err') => void>(() => undefined);
@@ -15,7 +16,7 @@ export const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : e ins
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => { const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, [onClose]);
   return <div className="modal" role="dialog" aria-modal="true" aria-label={title} onMouseDown={e => e.target === e.currentTarget && onClose()}>
-    <div className="box glass"><div className="bar"><h2>{title}</h2><span className="sp" style={{ flex: 1 }} /><button className="btn sm" onClick={onClose} aria-label="Close">✕</button></div>{children}</div></div>;
+    <div className="box glass"><div className="bar"><h2>{title}</h2><span className="sp" style={{ flex: 1 }} /><button className="btn sm ghost" onClick={onClose} aria-label="Close"><Icon name="close" size={18} /></button></div>{children}</div></div>;
 }
 // ---------- fields / forms ----------
 export interface Field { name: string; label: string; type?: 'text' | 'number' | 'date' | 'select' | 'checkbox' | 'textarea' | 'password'; options?: { value: string | number; label: string }[]; required?: boolean; full?: boolean; step?: string; hint?: string; nullable?: boolean }
@@ -46,8 +47,8 @@ export function Table<T extends Record<string, any>>({ cols, rows, empty = 'No r
   const [q, setQ] = useState('');
   const shown = useMemo(() => { const s = q.trim().toLowerCase(); return s ? rows.filter(r => cols.some(c => String(c.csv ? c.csv(r) : r[c.key] ?? '').toLowerCase().includes(s))) : rows; }, [q, rows, cols]);
   return <div>
-    <div className="bar noprint">{search && <input style={{ maxWidth: 280 }} placeholder="Search…" aria-label="Search table" value={q} onChange={e => setQ(e.target.value)} />}<span className="muted">{shown.length} record{shown.length === 1 ? '' : 's'}</span><span style={{ flex: 1 }} />
-      <button className="btn sm" onClick={() => exportCsv(name, cols, shown)}>↓ CSV</button><button className="btn sm" onClick={() => window.print()}>⎙ Print</button></div>
+    <div className="bar noprint">{search && <input style={{ maxWidth: 300 }} placeholder="Search this list…" aria-label="Search table" value={q} onChange={e => setQ(e.target.value)} />}<span className="muted">{shown.length} record{shown.length === 1 ? '' : 's'}</span><span style={{ flex: 1 }} />
+      <button className="btn sm" onClick={() => exportCsv(name, cols, shown)}>Export CSV</button><button className="btn sm" onClick={() => window.print()}>Print</button></div>
     <div className="tw"><table className="stack"><thead><tr>{cols.map(c => <th key={c.key} className={c.right ? 'r' : ''}>{c.label}</th>)}</tr></thead>
       <tbody>{shown.length ? shown.map((r, i) => <tr key={r.id ?? i}>{cols.map(c => <td key={c.key} data-l={c.label} className={c.right ? 'r' : ''}>{c.render ? c.render(r) : String(r[c.key] ?? '—')}</td>)}</tr>) : <tr><td colSpan={cols.length} className="muted">{empty}</td></tr>}</tbody></table></div></div>;
 }
@@ -67,5 +68,5 @@ export function Load<T>({ r, children }: { r: ReturnType<typeof useLoad<T>>; chi
   if (!r.data) return <p className="muted">Loading…</p>;
   return <>{children(r.data)}</>;
 }
-export const Card = ({ l, v, n, kind }: { l: string; v: ReactNode; n?: string; kind?: string }) => <div className={`card glass ${kind || ''}`}><div className="l">{l}</div><div className="v">{v}</div>{n && <div className="n">{n}</div>}</div>;
+export const Card = ({ l, v, n, kind, icon }: { l: string; v: ReactNode; n?: string; kind?: string; icon?: string }) => <div className={`card ${kind || ''}`}><div className="kpi">{icon && <span className="ki"><Icon name={icon} /></span>}<div><div className="l">{l}</div><div className="v">{v}</div>{n && <div className="n">{n}</div>}</div></div></div>;
 export const Tabs = ({ tabs, cur, set }: { tabs: [string, string][]; cur: string; set: (k: string) => void }) => <div className="tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={cur === k} className={cur === k ? 'on' : ''} onClick={() => set(k)}>{l}</button>)}</div>;

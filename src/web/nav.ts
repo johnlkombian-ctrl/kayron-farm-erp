@@ -1,38 +1,40 @@
 export interface NavItem { label: string; path: string; perm?: string[]; planned?: string }
-export interface NavGroup { id: string; label: string; icon: string; items: NavItem[] }
+export interface NavGroup { id: string; label: string; icon: string; section: string; items: NavItem[] }
+/** Sidebar sections, in order (modelled on how leading farm systems group work: daily operations first, back office after). */
+export const SECTIONS = ['Overview', 'Production', 'Stock and trade', 'Money', 'People and assets', 'Insights', 'System'];
 const P = (label: string, release: string, key: string): NavItem => ({ label, path: `/planned/${key}`, planned: release });
 export const NAV: NavGroup[] = [
-  { id: 'dash', label: 'Dashboard', icon: '◧', items: [{ label: 'Executive dashboard', path: '/dashboard', perm: ['reports.read'] }] },
-  { id: 'org', label: 'Organization and Farms', icon: '▦', items: [{ label: 'Farms and locations', path: '/farms', perm: ['farms.read'] }, { label: 'Inter-farm transfers', path: '/inventory/transfers', perm: ['inventory.read'] }] },
-  { id: 'crop', label: 'Crop Management', icon: '❦', items: [P('Crop register and fields', 'Release 2', 'crops'), P('Crop cycles and harvests', 'Release 2', 'crop-cycles')] },
-  { id: 'poultry', label: 'Poultry Management', icon: '◉', items: [P('Flocks and daily records', 'Release 3', 'poultry'), P('Egg production and hatchery', 'Release 3', 'eggs')] },
-  { id: 'livestock', label: 'Livestock Management', icon: '♞', items: [P('Animal register and herds', 'Release 4', 'livestock'), P('Breeding and genealogy', 'Release 4', 'breeding')] },
-  { id: 'vet', label: 'Veterinary and Biosecurity', icon: '✚', items: [{ label: 'Medicine batches and recalls', path: '/inventory/batches', perm: ['inventory.read'] }, P('Health cases and vaccination', 'Release 5', 'vet')] },
-  { id: 'inv', label: 'Inventory and Warehousing', icon: '▤', items: [
+  { id: 'dash', label: 'Home', icon: 'home', section: 'Overview', items: [{ label: 'Farm dashboard', path: '/dashboard', perm: ['reports.read'] }] },
+  { id: 'org', label: 'Farms', icon: 'farm', section: 'Overview', items: [{ label: 'Farms and locations', path: '/farms', perm: ['farms.read'] }, { label: 'Inter-farm transfers', path: '/inventory/transfers', perm: ['inventory.read'] }] },
+  { id: 'crop', label: 'Crops', icon: 'crop', section: 'Production', items: [P('Crop register and fields', 'Release 2', 'crops'), P('Crop cycles and harvests', 'Release 2', 'crop-cycles')] },
+  { id: 'poultry', label: 'Poultry', icon: 'poultry', section: 'Production', items: [P('Flocks and daily records', 'Release 3', 'poultry'), P('Egg production and hatchery', 'Release 3', 'eggs')] },
+  { id: 'livestock', label: 'Livestock', icon: 'livestock', section: 'Production', items: [P('Animal register and herds', 'Release 4', 'livestock'), P('Breeding and genealogy', 'Release 4', 'breeding')] },
+  { id: 'vet', label: 'Animal health', icon: 'vet', section: 'Production', items: [{ label: 'Medicine batches and recalls', path: '/inventory/batches', perm: ['inventory.read'] }, P('Health cases and vaccination', 'Release 5', 'vet')] },
+  { id: 'inv', label: 'Inventory', icon: 'box', section: 'Stock and trade', items: [
     { label: 'Items', path: '/inventory/items', perm: ['inventory.read'] }, { label: 'Stock on hand', path: '/inventory/stock', perm: ['inventory.read'] },
     { label: 'Receive stock', path: '/inventory/receive', perm: ['inventory.receive'] }, { label: 'Issue stock', path: '/inventory/issue', perm: ['inventory.issue'] },
     { label: 'Transfers', path: '/inventory/transfers', perm: ['inventory.read'] }, { label: 'Adjustments', path: '/inventory/adjustments', perm: ['inventory.read'] },
     { label: 'Stocktake', path: '/inventory/stocktake', perm: ['inventory.adjust'] }, { label: 'Stock ledger', path: '/inventory/ledger', perm: ['inventory.read'] },
     { label: 'Valuation', path: '/inventory/valuation', perm: ['inventory.read'] }, { label: 'Alerts', path: '/inventory/alerts', perm: ['inventory.read'] }] },
-  { id: 'proc', label: 'Procurement', icon: '⇩', items: [P('Requisitions to payment', 'Release 7', 'procurement'), P('Suppliers', 'Release 7', 'suppliers')] },
-  { id: 'sales', label: 'Sales and Customers', icon: '⇧', items: [P('Customers and orders', 'Release 8', 'sales'), P('Invoices and payments', 'Release 8', 'invoices')] },
-  { id: 'acc', label: 'Accounting and Finance', icon: '₵', items: [
+  { id: 'proc', label: 'Procurement', icon: 'truck', section: 'Stock and trade', items: [P('Requisitions to payment', 'Release 7', 'procurement'), P('Suppliers', 'Release 7', 'suppliers')] },
+  { id: 'sales', label: 'Sales', icon: 'cart', section: 'Stock and trade', items: [P('Customers and orders', 'Release 8', 'sales'), P('Invoices and payments', 'Release 8', 'invoices')] },
+  { id: 'acc', label: 'Accounting', icon: 'cedi', section: 'Money', items: [
     { label: 'Chart of accounts', path: '/accounting/accounts', perm: ['accounting.read'] }, { label: 'Journals', path: '/accounting/journals', perm: ['accounting.read'] },
     { label: 'Payment and receipt vouchers', path: '/accounting/vouchers', perm: ['accounting.voucher'] }, { label: 'Cost centres', path: '/accounting/cost-centres', perm: ['accounting.read'] },
     { label: 'Financial periods', path: '/accounting/periods', perm: ['accounting.read'] }, { label: 'Financial statements', path: '/accounting/reports', perm: ['reports.read', 'accounting.read'] },
     P('Budgets, bank reconciliation, fixed assets', 'Release 9 (remaining)', 'finance-more')] },
-  { id: 'hr', label: 'Human Resources', icon: '☺', items: [P('Employees, attendance, leave', 'Release 10', 'hr')] },
-  { id: 'payroll', label: 'Payroll', icon: '❖', items: [P('Payroll and statutory deductions', 'Release 10', 'payroll')] },
-  { id: 'equip', label: 'Equipment and Maintenance', icon: '⚙', items: [P('Assets and maintenance', 'Release 11', 'equipment')] },
-  { id: 'qa', label: 'Quality Assurance', icon: '✔', items: [P('Inspections, NCRs, recalls', 'Release 12', 'quality')] },
-  { id: 'wx', label: 'Weather and Irrigation', icon: '☂', items: [P('Weather, soil, irrigation', 'Release 13', 'weather')] },
-  { id: 'rep', label: 'Reports and Analytics', icon: '▥', items: [{ label: 'Inventory valuation', path: '/inventory/valuation', perm: ['inventory.read'] }, { label: 'Financial statements', path: '/accounting/reports', perm: ['reports.read', 'accounting.read'] }, P('Business intelligence', 'Release 15', 'analytics')] },
-  { id: 'ai', label: 'AI Farm Assistant', icon: '✦', items: [P('Ask your farm records', 'Release 16', 'ai')] },
-  { id: 'mobile', label: 'Mobile Operations', icon: '▯', items: [P('Offline capture and GPS', 'Release 17', 'mobile')] },
-  { id: 'admin', label: 'Administration', icon: '⛭', items: [
+  { id: 'hr', label: 'People', icon: 'people', section: 'People and assets', items: [P('Employees, attendance, leave', 'Release 10', 'hr')] },
+  { id: 'payroll', label: 'Payroll', icon: 'wallet', section: 'People and assets', items: [P('Payroll and statutory deductions', 'Release 10', 'payroll')] },
+  { id: 'equip', label: 'Equipment', icon: 'gear', section: 'People and assets', items: [P('Assets and maintenance', 'Release 11', 'equipment')] },
+  { id: 'qa', label: 'Quality', icon: 'check', section: 'People and assets', items: [P('Inspections, NCRs, recalls', 'Release 12', 'quality')] },
+  { id: 'wx', label: 'Weather and water', icon: 'cloud', section: 'People and assets', items: [P('Weather, soil, irrigation', 'Release 13', 'weather')] },
+  { id: 'rep', label: 'Reports', icon: 'chart', section: 'Insights', items: [{ label: 'Inventory valuation', path: '/inventory/valuation', perm: ['inventory.read'] }, { label: 'Financial statements', path: '/accounting/reports', perm: ['reports.read', 'accounting.read'] }, P('Business intelligence', 'Release 15', 'analytics')] },
+  { id: 'ai', label: 'AI assistant', icon: 'spark', section: 'Insights', items: [P('Ask your farm records', 'Release 16', 'ai')] },
+  { id: 'mobile', label: 'Field app', icon: 'phone', section: 'Insights', items: [P('Offline capture and GPS', 'Release 17', 'mobile')] },
+  { id: 'admin', label: 'Admin', icon: 'shield', section: 'System', items: [
     { label: 'Users', path: '/admin/users', perm: ['users.manage'] }, { label: 'Roles and permissions', path: '/admin/roles', perm: ['roles.manage', 'users.manage'] },
     { label: 'Audit trail', path: '/admin/audit', perm: ['audit.read'] }, { label: 'Backups', path: '/admin/backups', perm: ['backup.manage'] }, { label: 'Integrations', path: '/admin/integrations', perm: ['settings.manage'] }] },
-  { id: 'set', label: 'Settings', icon: '☰', items: [{ label: 'Company and valuation', path: '/settings/company', perm: ['settings.manage'] }, { label: 'My account and security', path: '/settings/account' }] },
+  { id: 'set', label: 'Settings', icon: 'sliders', section: 'System', items: [{ label: 'Company and valuation', path: '/settings/company', perm: ['settings.manage'] }, { label: 'My account and security', path: '/settings/account' }] },
 ];
 export const PLANNED: Record<string, { title: string; release: string; scope: string[] }> = {
   crops: { title: 'Crop register and field management', release: 'Release 2', scope: ['Crop register and configurable crops', 'Fields, plots, GPS boundaries, soil data', 'Crop planning to harvest workflow with automatic input costing from Inventory'] },

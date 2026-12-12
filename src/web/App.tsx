@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
-import { NavLink, Navigate, Route, Routes, useLocation, Link } from 'react-router-dom';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigate, Link } from 'react-router-dom';
+import { Icon, Logo } from './icons';
 import { useAuth } from './auth';
-import { NAV, PLANNED } from './nav';
+import { NAV, PLANNED, SECTIONS } from './nav';
 import { ForcePassword, Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { Farms } from './pages/Farms';
@@ -12,36 +13,95 @@ import * as Adm from './pages/Admin';
 function Planned({ keyName }: { keyName: string }) {
   const p = PLANNED[keyName];
   if (!p) return <Navigate to="/dashboard" replace />;
-  return <div className="panel glass planned"><span className="tag">Planned — {p.release}</span><h2>{p.title}</h2>
+  return <div className="panel planned"><span className="tag">Planned — {p.release}</span><h2>{p.title}</h2>
     <div className="note">This module is <b>not built yet</b>. There is no data, form or report behind this page. It is listed so the navigation shows the full roadmap.</div>
     <p>Planned scope:</p><ul>{p.scope.map(s => <li key={s}>{s}</li>)}</ul></div>;
 }
 
+const QUICK: { label: string; path: string; icon: string; perm: string[] }[] = [
+  { label: 'Receive stock', path: '/inventory/receive', icon: 'inbox', perm: ['inventory.receive'] },
+  { label: 'Issue stock', path: '/inventory/issue', icon: 'outbox', perm: ['inventory.issue'] },
+  { label: 'Payment or receipt voucher', path: '/accounting/vouchers', icon: 'ledger', perm: ['accounting.voucher'] },
+  { label: 'Stocktake', path: '/inventory/stocktake', icon: 'check', perm: ['inventory.adjust'] },
+  { label: 'Farms and locations', path: '/farms', icon: 'farm', perm: ['farms.write'] },
+];
+
+function useTheme(): [string, () => void] {
+  const [t, setT] = useState<string>(() => { try { return localStorage.getItem('kf-theme') || 'light'; } catch { return 'light'; } });
+  useEffect(() => { document.documentElement.dataset.theme = t; try { localStorage.setItem('kf-theme', t); } catch { /* storage unavailable */ } }, [t]);
+  return [t, () => setT(x => (x === 'light' ? 'dark' : 'light'))];
+}
+
+/** Jump-to search over every page the user may open (Ctrl/Cmd+K). */
+function Finder({ onClose }: { onClose: () => void }) {
+  const { can } = useAuth(); const nav = useNavigate(); const [q, setQ] = useState(''); const [i, setI] = useState(0);
+  const all = useMemo(() => NAV.flatMap(g => g.items.filter(x => !x.perm || can(...x.perm)).map(x => ({ ...x, group: g.label, icon: g.icon }))), [can]);
+  const hits = useMemo(() => { const s = q.trim().toLowerCase(); return (s ? all.filter(x => (x.label + ' ' + x.group).toLowerCase().includes(s)) : all).slice(0, 9); }, [q, all]);
+  const go = (path: string) => { nav(path); onClose(); };
+  return <div className="modal finder-wrap" role="dialog" aria-modal="true" aria-label="Go to a page" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+    <div className="finder"><div className="finder-in"><Icon name="search" /><input autoFocus placeholder="Go to… (e.g. stock, journals, users)" value={q} aria-label="Search pages"
+      onChange={e => { setQ(e.target.value); setI(0); }}
+      onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'ArrowDown') { e.preventDefault(); setI(x => Math.min(x + 1, hits.length - 1)); } else if (e.key === 'ArrowUp') { e.preventDefault(); setI(x => Math.max(x - 1, 0)); } else if (e.key === 'Enter' && hits[i]) go(hits[i].path); }} /><kbd>Esc</kbd></div>
+      <ul role="listbox">{hits.map((h, n) => <li key={h.group + h.path + h.label} role="option" aria-selected={n === i} className={n === i ? 'on' : ''} onMouseEnter={() => setI(n)} onMouseDown={() => go(h.path)}>
+        <span className="fi"><Icon name={h.icon} size={18} /></span><span><b>{h.label}</b><small>{h.group}</small></span>{h.planned && <span className="tag">{h.planned}</span>}</li>)}
+        {!hits.length && <li className="muted">No page matches “{q}”.</li>}</ul></div></div>;
+}
+
+function Menu({ label, button, children }: { label: string; button: ReactNode; children: (close: () => void) => ReactNode }) {
+  const [open, setOpen] = useState(false); const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (!open) return; const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); }; const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', h); document.addEventListener('keydown', k); return () => { document.removeEventListener('mousedown', h); document.removeEventListener('keydown', k); }; }, [open]);
+  return <div className="menu" ref={ref}><button className="btn ghost" aria-haspopup="menu" aria-expanded={open} aria-label={label} onClick={() => setOpen(o => !o)}>{button}</button>
+    {open && <div className="menu-pop" role="menu">{children(() => setOpen(false))}</div>}</div>;
+}
+
 export function App() {
   const { me, loading, can, logout, farmId, setFarmId, mode, version } = useAuth();
-  const loc = useLocation(); const [open, setOpen] = useState(false); const [grp, setGrp] = useState<string>('');
+  const loc = useLocation(); const [open, setOpen] = useState(false); const [grp, setGrp] = useState<string>(''); const [finder, setFinder] = useState(false); const [theme, toggleTheme] = useTheme();
   useEffect(() => { setOpen(false); const g = NAV.find(g => g.items.some(i => loc.pathname.startsWith(i.path))); if (g) setGrp(g.id); }, [loc.pathname]);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setFinder(true); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   if (loading) return <div className="login"><p className="muted">Loading…</p></div>;
-  if (!me) return <><div className="aurora" aria-hidden><i /><i /><i /></div><Login /></>;
-  if (me.user.must_change_password) return <><div className="aurora" aria-hidden><i /><i /><i /></div><ForcePassword /></>;
-  const title = NAV.flatMap(g => g.items).find(i => loc.pathname.startsWith(i.path))?.label || 'KAYRON FARMS';
+  if (!me) return <Login />;
+  if (me.user.must_change_password) return <ForcePassword />;
+  const cur = NAV.flatMap(g => g.items.map(i => ({ ...i, group: g.label }))).find(i => loc.pathname.startsWith(i.path));
+  const title = cur?.label || 'KAYRON FARMS';
   const R = (el: JSX.Element, ...perm: string[]) => (perm.length === 0 || can(...perm) ? el : <div className="note">Your role does not include access to this page.</div>);
+  const quick = QUICK.filter(q => can(...q.perm));
+  const initials = me.user.name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+  const tabs = [{ to: can('reports.read') ? '/dashboard' : '/inventory/stock', label: 'Home', icon: 'home' }, { to: '/inventory/stock', label: 'Stock', icon: 'box', perm: ['inventory.read'] },
+    { to: '/accounting/journals', label: 'Money', icon: 'cedi', perm: ['accounting.read'] }, { to: '/farms', label: 'Farms', icon: 'farm', perm: ['farms.read'] }].filter(t => !t.perm || can(...t.perm));
   return <>
-    <a className="skip" href="#main">Skip to content</a><div className="aurora" aria-hidden><i /><i /><i /></div>
+    <a className="skip" href="#main">Skip to content</a>
     {open && <div className="scrim" onClick={() => setOpen(false)} />}
+    {finder && <Finder onClose={() => setFinder(false)} />}
     <div className="shell">
       <nav className={`side ${open ? 'open' : ''}`} aria-label="Main navigation">
-        <div className="brand"><div className="logo">K</div><div><b>KAYRON</b><small>FARMS ERP v{version}</small></div></div>
-        {NAV.map(g => <div key={g.id} className={`ng ${grp === g.id ? 'open' : ''}`}>
-          <button aria-expanded={grp === g.id} onClick={() => setGrp(grp === g.id ? '' : g.id)}><span className="ic" aria-hidden>{g.icon}</span>{g.label}<span className="ch" aria-hidden>›</span></button>
-          {grp === g.id && <ul>{g.items.filter(i => !i.perm || can(...i.perm)).map(i => <li key={g.id + i.path + i.label}><NavLink to={i.path} className={({ isActive }) => (isActive ? 'on' : '')}>{i.label}{i.planned && <span className="tag">soon</span>}</NavLink></li>)}</ul>}
-        </div>)}
+        <div className="brand"><Logo /><div><b>KAYRON FARMS</b><small>Farm ERP · v{version}</small></div>
+          <button className="btn ghost side-close" onClick={() => setOpen(false)} aria-label="Close menu"><Icon name="close" /></button></div>
+        <button className="side-search" onClick={() => setFinder(true)}><Icon name="search" size={16} /><span>Find a page</span><kbd>Ctrl K</kbd></button>
+        {SECTIONS.map(sec => { const groups = NAV.filter(g => g.section === sec && g.items.some(i => !i.perm || can(...i.perm))); if (!groups.length) return null;
+          return <div className="sec" key={sec}><div className="sec-h">{sec}</div>
+            {groups.map(g => { const items = g.items.filter(i => !i.perm || can(...i.perm)); const live = items.some(i => !i.planned); const single = items.length === 1 && !items[0].planned;
+              if (single) return <NavLink key={g.id} to={items[0].path} className={({ isActive }) => `ng-link ${isActive ? 'on' : ''}`}><Icon name={g.icon} />{g.label}</NavLink>;
+              return <div key={g.id} className={`ng ${grp === g.id ? 'open' : ''} ${live ? '' : 'later'}`}>
+                <button aria-expanded={grp === g.id} onClick={() => setGrp(grp === g.id ? '' : g.id)}><Icon name={g.icon} />{g.label}{!live && <span className="tag">soon</span>}<Icon name="chevron" size={16} className="ch" /></button>
+                {grp === g.id && <ul>{items.map(i => <li key={g.id + i.path + i.label}><NavLink to={i.path} className={({ isActive }) => (isActive ? 'on' : '')}>{i.label}{i.planned && <span className="tag">{i.planned.replace('Release ', 'R')}</span>}</NavLink></li>)}</ul>}
+              </div>; })}</div>; })}
+        <div className="side-foot"><span className={`mode ${mode}`} title="Deployment mode">{mode}</span></div>
       </nav>
       <div className="main">
-        <header className="top"><button className="btn sm menu-btn" onClick={() => setOpen(true)} aria-label="Open menu">☰</button><div><div className="crumb">KAYRON FARMS</div><h1>{title}</h1></div><span className="sp" />
-          {me.farms.length > 1 && <select aria-label="Farm filter" style={{ width: 'auto' }} value={farmId ?? ''} onChange={e => setFarmId(e.target.value ? Number(e.target.value) : null)}><option value="">All my farms</option>{me.farms.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select>}
-          <span className={`mode ${mode}`} title="Deployment mode">{mode.toUpperCase()}</span>
-          <Link to="/settings/account" className="muted user" style={{ textDecoration: 'none' }}>{me.user.name} · {me.user.role}</Link><button className="btn sm" onClick={logout}>Sign out</button></header>
+        <header className="top">
+          <button className="btn ghost menu-btn" onClick={() => setOpen(true)} aria-label="Open menu"><Icon name="menu" /></button>
+          <div className="ttl"><div className="crumb">{cur?.group || 'Kayron Farms'}</div><h1>{title}</h1></div><span className="sp" />
+          <button className="top-search" onClick={() => setFinder(true)} aria-label="Find a page"><Icon name="search" size={18} /><span>Search pages</span><kbd>Ctrl K</kbd></button>
+          {me.farms.length > 1 && <label className="farm-pick"><Icon name="map" size={16} /><select aria-label="Farm filter" value={farmId ?? ''} onChange={e => setFarmId(e.target.value ? Number(e.target.value) : null)}><option value="">All my farms</option>{me.farms.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>}
+          {quick.length > 0 && <Menu label="Record something new" button={<><Icon name="plus" /><span className="hide-sm">New</span></>}>{close => quick.map(q => <Link key={q.path} role="menuitem" to={q.path} onClick={close}><Icon name={q.icon} size={18} />{q.label}</Link>)}</Menu>}
+          <Menu label="Account menu" button={<span className="avatar">{initials}</span>}>{close => <>
+            <div className="menu-head"><b>{me.user.name}</b><small>{me.user.role}</small></div>
+            <Link role="menuitem" to="/settings/account" onClick={close}><Icon name="user" size={18} />My account and security</Link>
+            <button role="menuitem" onClick={() => { toggleTheme(); close(); }}><Icon name={theme === 'light' ? 'moon' : 'sun'} size={18} />{theme === 'light' ? 'Dark mode' : 'Light mode'}</button>
+            <button role="menuitem" onClick={() => { close(); logout(); }}><Icon name="logout" size={18} />Sign out</button></>}</Menu>
+        </header>
         <main id="main" className="content">
           {mode === 'demo' && <div className="note">Demo mode — sample data only. Do not enter real records.</div>}
           <Routes>
@@ -76,7 +136,9 @@ export function App() {
             <Route path="*" element={<div className="note">Page not found. <Link to="/">Go to start</Link></div>} />
           </Routes>
         </main>
-      </div></div></>;
+      </div></div>
+    <nav className="tabbar" aria-label="Quick navigation">{tabs.map(t => <NavLink key={t.label} to={t.to} className={({ isActive }) => (isActive ? 'on' : '')}><Icon name={t.icon} /><span>{t.label}</span></NavLink>)}
+      <button onClick={() => setOpen(true)}><Icon name="menu" /><span>More</span></button></nav></>;
 }
 import { useParams } from 'react-router-dom';
 function PlannedRoute() { const { key } = useParams(); return <Planned keyName={key || ''} />; }
