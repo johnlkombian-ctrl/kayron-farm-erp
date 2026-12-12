@@ -2,7 +2,7 @@ import path from 'node:path';
 import { config } from './config';
 import { createApp } from './app';
 import { initDatabase, dbFile } from './init';
-import { ensureDefaultFarm, ensureFirstAdmin } from './bootstrap';
+import { emergencyReset, ensureDefaultFarm, ensureFirstAdmin } from './bootstrap';
 import { createBackup } from './backup';
 import { audit } from './audit';
 
@@ -10,6 +10,7 @@ const { db, applied } = initDatabase();
 if (applied.length) console.log('Applied migrations:', applied.join(', '));
 const first = ensureFirstAdmin(db);
 ensureDefaultFarm(db);
+for (const line of emergencyReset(db)) console.warn(line);
 const app = createApp(db);
 const server = app.listen(config.port, config.host, () => {
   const bar = '='.repeat(64);

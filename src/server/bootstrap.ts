@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DB } from './db';
@@ -70,4 +71,39 @@ export function ensureDefaultFarm(db: DB) {
   if ((db.prepare('SELECT COUNT(*) c FROM farms').get() as any).c > 0) return;
   const id = Number(db.prepare("INSERT INTO farms(code,name,location) VALUES('KF-001','Kayron Farms - Main Farm','Update location')").run().lastInsertRowid);
   db.prepare("INSERT INTO locations(farm_id,type,code,name) VALUES(?,'WAREHOUSE','MAIN-STORE','Main Store')").run(id);
+}
+
+/** Emergency sign-in recovery, run at server start. Set on the server (never in the code or the database):
+ *   RESET_USERNAME=list                      -> writes the user names and roles to the server log (no passwords)
+ *   RESET_USERNAME=<name> RESET_PASSWORD=<new temporary password> [RESET_MFA=true]
+ *     -> sets that temporary password, unlocks and reactivates the account, signs it out everywhere and
+ *        forces a new password at the next sign-in. Each username/password pair is applied only once,
+ *        so a restart does not undo a password changed afterwards. Remove both settings when done. */
+export function emergencyReset(db: DB, env: NodeJS.ProcessEnv = process.env): string[] {
+  const out: string[] = []; const who = (env.RESET_USERNAME || '').trim(); if (!who) return out;
+  if (who.toLowerCase() === 'list') {
+    out.push('Sign-in recovery: user accounts on this server (no passwords shown):');
+    for (const u of db.prepare('SELECT u.username, u.name, r.name role, u.active, u.last_login_at FROM users u JOIN roles r ON r.id=u.role_id ORDER BY u.id').all() as any[])
+      out.push(`  ${u.username}  |  ${u.name}  |  ${u.role}${u.active ? '' : '  |  INACTIVE'}  |  last sign-in: ${u.last_login_at || 'never'}`);
+    out.push('Now set RESET_USERNAME to the account to recover and RESET_PASSWORD to a temporary password, then restart.');
+    return out;
+  }
+  const pw = env.RESET_PASSWORD || '';
+  const u = db.prepare('SELECT * FROM users WHERE username=? COLLATE NOCASE').get(who) as any;
+  if (!u) { out.push(`Sign-in recovery: no user called "${who}". Set RESET_USERNAME=list to see the user names.`); return out; }
+  if (pw.length < 10 || !/[a-z]/i.test(pw) || !/\d/.test(pw)) { out.push('Sign-in recovery: RESET_PASSWORD must be at least 10 characters with letters and a number. Nothing was changed.'); return out; }
+  const marker = path.join(config.dataDir, '.reset-applied');
+  const fp = crypto.createHash('sha256').update(`${u.id}:${pw}:${env.RESET_MFA || ''}`).digest('hex');
+  let done: string[] = []; try { done = fs.readFileSync(marker, 'utf8').split('\n'); } catch { /* none yet */ }
+  if (done.includes(fp)) { out.push(`Sign-in recovery for "${u.username}" was already applied. Remove RESET_USERNAME and RESET_PASSWORD from the server settings.`); return out; }
+  const clearMfa = String(env.RESET_MFA || '').toLowerCase() === 'true';
+  db.transaction(() => {
+    db.prepare(`UPDATE users SET password_hash=?, must_change_password=1, failed_attempts=0, locked_until=NULL, active=1${clearMfa ? ', mfa_enabled=0, mfa_secret=NULL' : ''} WHERE id=?`).run(hashPassword(pw), u.id);
+    db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);
+    db.prepare("INSERT INTO audit_log(user_id,username,action,entity,entity_id,after_json) VALUES(NULL,'server','EMERGENCY_PASSWORD_RESET','users',?,?)").run(String(u.id), JSON.stringify({ username: u.username, mfa_cleared: clearMfa }));
+  })();
+  fs.mkdirSync(config.dataDir, { recursive: true }); fs.appendFileSync(marker, fp + '\n');
+  out.push(`Sign-in recovery: "${u.username}" can now sign in with the temporary password and must choose a new one${clearMfa ? ' (two-step sign-in was switched off; switch it on again afterwards)' : ''}.`);
+  out.push('IMPORTANT: remove RESET_USERNAME and RESET_PASSWORD from the server settings now.');
+  return out;
 }
