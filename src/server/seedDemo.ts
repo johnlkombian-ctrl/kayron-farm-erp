@@ -5,7 +5,7 @@ import { ensureDefaultFarm } from './bootstrap';
 import { SYSTEM_ROLES } from './permissions';
 import { postNew, reverseJournal } from './services/accounting';
 import * as inv from './services/inventory';
-import { toMinor } from './money';
+import { nextSeq, toMinor } from './money';
 
 export const DEMO_PASSWORD = 'Demo@Kayron2026';
 const iso = (offset: number) => new Date(Date.now() + offset * 864e5).toISOString().slice(0, 10);
@@ -66,5 +66,35 @@ export function seedDemo(db: DB) {
     reverseJournal(db, bad, acct, 'Demonstration of reversal: entered in error');
     // a pending adjustment awaiting approval (above threshold)
     inv.createAdjustment(db, a, { warehouse_id: wh1, reason_type: 'COUNT_VARIANCE', notes: 'Demo stocktake variance', lines: [{ item_id: npk, qty_delta: -5 }] }, true);
+    // ---- production demo (crops, poultry, livestock, animal health) ----
+    mk('CRP-0001', 'Maize grain', 'HARVESTED_CROP', 'kg'); mk('EGG-0001', 'Eggs (crate of 30)', 'EGGS', 'crate');
+    const crop = Number(db.prepare("INSERT INTO crops(name,variety,category,harvest_unit,days_to_maturity) VALUES('Maize','Obatanpa','GRAIN','kg',110)").run().lastInsertRowid);
+    db.prepare("INSERT INTO crops(name,variety,category,harvest_unit,days_to_maturity) VALUES('Soybean','Jenguma','LEGUME','kg',100)").run();
+    const field = Number(db.prepare("INSERT INTO fields(farm_id,code,name,area_hectares,soil_type,irrigation) VALUES(?,'F-01','Plot A (riverside)',6,'Sandy loam','Rain-fed')").run(f1).lastInsertRowid);
+    db.prepare("INSERT INTO fields(farm_id,code,name,area_hectares,soil_type,irrigation) VALUES(?,'F-02','Plot B (upland)',4,'Clay loam','Rain-fed')").run(f1);
+    const cno = nextSeq(db, 'crop_cycle', 'CC');
+    const cyc = Number(db.prepare("INSERT INTO crop_cycles(cycle_no,farm_id,field_id,crop_id,season,area_hectares,planting_date,expected_harvest_date,target_yield_per_ha,status,created_by) VALUES(?,?,?,?,'Major season',5,?,?,3000,'ACTIVE',?)")
+      .run(cno, f1, field, crop, iso(-40), iso(70), ids.fm1).lastInsertRowid);
+    const act = db.prepare('INSERT INTO crop_activities(cycle_id,activity_date,type,description,labour_hours,other_cost,user_id) VALUES(?,?,?,?,?,?,?)');
+    act.run(cyc, iso(-42), 'LAND_PREPARATION', 'Tractor ploughing and harrowing', 10, toMinor(1500), ids.fm1); act.run(cyc, iso(-40), 'PLANTING', 'Planted at 75 x 40 cm', 24, 0, ids.fm1);
+    act.run(cyc, iso(-20), 'WEEDING', 'First hand weeding', 32, toMinor(600), ids.fm1);
+    inv.issueStock(db, a, { warehouse_id: wh1, item_id: npk, qty: 10, movement_date: iso(-25), related_activity: 'CROP:' + cno, reference: 'CROP:' + cno, cost_centre_id: 1 });
+    const house = (db.prepare("SELECT id FROM locations WHERE farm_id=? AND type='POULTRY_HOUSE'").get(f2) as any).id;
+    const fno = nextSeq(db, 'flock', 'FL');
+    const flock = Number(db.prepare("INSERT INTO flocks(flock_no,farm_id,house_id,purpose,breed,placed_date,age_at_placement_days,opening_count,chick_cost,created_by) VALUES(?,?,?,'LAYER','Lohmann Brown',?,1,800,?,?)")
+      .run(fno, f2, house, iso(-150), toMinor(8000), ids.fm2).lastInsertRowid);
+    const dl = db.prepare('INSERT INTO flock_daily(flock_id,record_date,mortality,feed_kg,water_l,eggs_total,eggs_damaged,user_id) VALUES(?,?,?,?,?,?,?,?)');
+    for (let i = 14; i >= 1; i--) dl.run(flock, iso(-i), i % 5 === 0 ? 1 : 0, 92, 190, 640 + ((i * 7) % 30), 6 + (i % 4), ids.fm2);
+    const pen = Number(db.prepare("INSERT INTO locations(farm_id,type,code,name) VALUES(?,'LIVESTOCK_SECTION','PEN-1','Goat pen')").run(f1).lastInsertRowid);
+    const an = db.prepare("INSERT INTO animals(tag_no,name,farm_id,location_id,species,breed,sex,birth_date,source,dam_id,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?)");
+    const doe = Number(an.run('GT-001', 'Ama', f1, pen, 'GOAT', 'West African Dwarf', 'F', iso(-900), 'PURCHASED', null, ids.fm1).lastInsertRowid);
+    const buck = Number(an.run('GT-002', null, f1, pen, 'GOAT', 'Sahelian', 'M', iso(-1000), 'PURCHASED', null, ids.fm1).lastInsertRowid);
+    an.run('GT-003', null, f1, pen, 'GOAT', 'West African Dwarf', 'F', iso(-200), 'BORN', doe, ids.fm1); an.run('CT-001', 'Bawku', f1, null, 'CATTLE', 'White Fulani', 'F', iso(-1500), 'PURCHASED', null, ids.fm1);
+    const wt = db.prepare('INSERT INTO animal_weights(animal_id,weigh_date,weight_kg,user_id) VALUES(?,?,?,?)'); wt.run(doe, iso(-60), 24.5, ids.fm1); wt.run(doe, iso(-2), 27.1, ids.fm1); wt.run(buck, iso(-2), 41, ids.fm1);
+    db.prepare("INSERT INTO breeding_events(female_id,male_id,event_type,event_date,expected_due_date,user_id) VALUES(?,?,'MATING',?,?,?)").run(doe, buck, iso(-30), iso(120), ids.fm1);
+    db.prepare("INSERT INTO health_cases(case_no,farm_id,subject_type,flock_id,opened_date,symptoms,diagnosis,affected_count,status,user_id) VALUES(?,?,'FLOCK',?,?,'Reduced feed intake, a few birds with diarrhoea','Suspected coccidiosis',12,'OPEN',?)")
+      .run(nextSeq(db, 'health_case', 'HC'), f2, flock, iso(-1), ids.fm2);
+    db.prepare("INSERT INTO vaccination_plans(farm_id,subject_type,flock_id,vaccine,due_date) VALUES(?,'FLOCK',?,'Newcastle disease (booster)',?)").run(f2, flock, iso(6));
+    db.prepare("INSERT INTO vaccination_plans(farm_id,subject_type,animal_id,vaccine,due_date) VALUES(?,'ANIMAL',?,'PPR',?)").run(f1, buck, iso(10));
   })();
 }

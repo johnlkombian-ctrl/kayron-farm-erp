@@ -10,6 +10,7 @@ const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good mor
 export function Dashboard() {
   const { farmId, can, me } = useAuth();
   const r = useLoad(() => get('/dashboard' + qs({ farm_id: farmId })), [farmId]);
+  const ps = useLoad(() => get('/production/summary'), []);
   const scope = farmId ? me?.farms.find(f => f.id === farmId)?.name : 'all your farms';
   const first = (me?.user.name || '').split(/\s+/)[0];
   const quick = [
@@ -30,6 +31,8 @@ export function Dashboard() {
         { n: d.expiring_batches_30d, label: 'batches expire within 30 days', icon: 'clock', kind: 'warn', to: '/inventory/batches', perm: 'inventory.read' },
         { n: d.expired_batches_on_hand, label: 'expired batches still in stock', icon: 'alert', kind: 'bad', to: '/inventory/batches', perm: 'inventory.read' },
         { n: d.pending_approvals, label: 'adjustments or transfers waiting for approval', icon: 'check', kind: 'warn', to: '/inventory/adjustments', perm: 'inventory.read' },
+        { n: ps.data?.vet?.overdue_vaccinations || 0, label: 'vaccinations overdue', icon: 'vet', kind: 'bad', to: '/vet/vaccinations', perm: 'vet.read' },
+        { n: ps.data?.vet?.open_cases || 0, label: 'open animal health cases', icon: 'vet', kind: 'warn', to: '/vet/cases', perm: 'vet.read' },
       ].filter(a => a.n > 0 && can(a.perm));
       return <>
         <div className="cards">
@@ -42,6 +45,12 @@ export function Dashboard() {
           {!f && <><Card icon="alert" l="Low-stock items" v={d.low_stock_items} kind={d.low_stock_items ? 'warn' : 'good'} />
             <Card icon="clock" l="Expiring in 30 days" v={d.expiring_batches_30d} kind={d.expiring_batches_30d ? 'warn' : 'good'} /></>}
         </div>
+        {ps.data && Object.keys(ps.data).length > 0 && <div className="quick prod">
+          {ps.data.crops && <Link to="/crops/cycles"><span className="fi"><Icon name="crop" size={18} /></span><span><b>{num(ps.data.crops.area_ha, 1)} ha</b><small>{ps.data.crops.open_cycles} crop cycles in the ground</small></span></Link>}
+          {ps.data.poultry && <Link to="/poultry/flocks"><span className="fi"><Icon name="poultry" size={18} /></span><span><b>{num(ps.data.poultry.birds, 0)} birds</b><small>{ps.data.poultry.active_flocks} flocks · {num(ps.data.poultry.eggs_7d, 0)} eggs this week</small></span></Link>}
+          {ps.data.livestock && <Link to="/livestock/animals"><span className="fi"><Icon name="livestock" size={18} /></span><span><b>{num(ps.data.livestock.animals, 0)} animals</b><small>{ps.data.livestock.females} female</small></span></Link>}
+          {ps.data.vet && <Link to="/vet/cases"><span className="fi"><Icon name="vet" size={18} /></span><span><b>{ps.data.vet.open_cases} open cases</b><small>{ps.data.vet.overdue_vaccinations} vaccinations overdue · {ps.data.vet.on_withdrawal} on withdrawal</small></span></Link>}
+        </div>}
         <div className="grid2">
           <div className="panel"><h3><Icon name="alert" size={18} />Needs attention</h3>
             {attention.length ? <ul className="attn">{attention.map(a => <li key={a.label}><span className={`dot ${a.kind}`}><Icon name={a.icon} size={18} /></span>

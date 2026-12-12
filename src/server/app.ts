@@ -13,6 +13,7 @@ import { farmRoutes } from './routes/farms';
 import { inventoryRoutes } from './routes/inventory';
 import { accountingRoutes } from './routes/accounting';
 import { dashboardRoutes } from './routes/dashboard';
+import { productionRoutes } from './routes/production';
 
 export function createApp(db: DB) {
   const app = express();
@@ -31,6 +32,7 @@ export function createApp(db: DB) {
   api.use('/inventory', inventoryRoutes(db));
   api.use('/accounting', accountingRoutes(db));
   api.use('/', dashboardRoutes(db));
+  api.use('/', productionRoutes(db));
   api.use((_req, _res, next) => next(new HttpError(404, 'Unknown API endpoint.')));
   app.use('/api', api);
   const web = path.join(ROOT, 'dist', 'web');
