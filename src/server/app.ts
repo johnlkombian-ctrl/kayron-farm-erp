@@ -17,6 +17,9 @@ import { productionRoutes } from './routes/production';
 import { tradeRoutes } from './routes/trade';
 import { peopleRoutes } from './routes/people';
 import { assetRoutes } from './routes/assets';
+import { weatherRoutes } from './routes/weather';
+import { financeRoutes } from './routes/finance';
+import { insightRoutes, idempotency } from './routes/insights';
 
 export function createApp(db: DB) {
   const app = express();
@@ -29,6 +32,7 @@ export function createApp(db: DB) {
   api.get('/system/info', (_req, res) => res.json({ app: 'KAYRON FARMS ERP', version: config.version, mode: config.mode }));
   api.use('/auth', publicAuthRoutes(db));
   api.use(authMiddleware(db));
+  api.use(idempotency(db));
   api.use('/auth', authRoutes(db));
   api.use('/', adminRoutes(db));
   api.use('/', farmRoutes(db));
@@ -39,6 +43,9 @@ export function createApp(db: DB) {
   api.use('/', tradeRoutes(db));
   api.use('/', peopleRoutes(db));
   api.use('/', assetRoutes(db));
+  api.use('/', weatherRoutes(db));
+  api.use('/', financeRoutes(db));
+  api.use('/', insightRoutes(db));
   api.use((_req, _res, next) => next(new HttpError(404, 'Unknown API endpoint.')));
   app.use('/api', api);
   const web = path.join(ROOT, 'dist', 'web');

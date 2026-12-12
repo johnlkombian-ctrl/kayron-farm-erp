@@ -5,3 +5,5 @@ import { App } from './App';
 import { AuthProvider } from './auth';
 import { ToastProvider } from './ui';
 createRoot(document.getElementById('root')!).render(<BrowserRouter><ToastProvider><AuthProvider><App /></AuthProvider></ToastProvider></BrowserRouter>);
+
+if ('serviceWorker' in navigator && location.port !== '5173') window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => undefined); });

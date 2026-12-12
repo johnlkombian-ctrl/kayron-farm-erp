@@ -13,6 +13,8 @@ import * as Prod from './pages/Production';
 import * as Trade from './pages/Trade';
 import * as People from './pages/People';
 import * as Assets from './pages/Assets';
+import * as Ins from './pages/Insights';
+import * as Fin from './pages/Finance';
 
 function Planned({ keyName }: { keyName: string }) {
   const p = PLANNED[keyName];
@@ -31,6 +33,8 @@ const QUICK: { label: string; path: string; icon: string; perm: string[] }[] = [
   { label: 'Attendance register', path: '/hr/attendance', icon: 'people', perm: ['hr.write'] },
   { label: 'Report a machine fault', path: '/equipment/assets', icon: 'gear', perm: ['equipment.write'] },
   { label: 'Quality inspection', path: '/quality/inspections', icon: 'check', perm: ['quality.write'] },
+  { label: 'Field capture (offline)', path: '/field', icon: 'phone', perm: ['poultry.write', 'crops.write'] },
+  { label: 'Ask the AI assistant', path: '/assistant', icon: 'spark', perm: ['ai.use'] },
   { label: 'Payment or receipt voucher', path: '/accounting/vouchers', icon: 'ledger', perm: ['accounting.voucher'] },
   { label: 'Stocktake', path: '/inventory/stocktake', icon: 'check', perm: ['inventory.adjust'] },
   { label: 'Farms and locations', path: '/farms', icon: 'farm', perm: ['farms.write'] },
@@ -79,7 +83,7 @@ export function App() {
   const quick = QUICK.filter(q => can(...q.perm));
   const initials = me.user.name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
   const tabs = [{ to: can('reports.read') ? '/dashboard' : '/inventory/stock', label: 'Home', icon: 'home' }, { to: '/inventory/stock', label: 'Stock', icon: 'box', perm: ['inventory.read'] },
-    { to: '/accounting/journals', label: 'Money', icon: 'cedi', perm: ['accounting.read'] }, { to: '/farms', label: 'Farms', icon: 'farm', perm: ['farms.read'] }].filter(t => !t.perm || can(...t.perm));
+    { to: '/accounting/journals', label: 'Money', icon: 'cedi', perm: ['accounting.read'] }, { to: '/field', label: 'Field', icon: 'phone', perm: ['weather.write', 'poultry.write', 'crops.write', 'livestock.write'] }, { to: '/farms', label: 'Farms', icon: 'farm', perm: ['farms.read'] }].filter(t => !t.perm || can(...t.perm));
   return <>
     <a className="skip" href="#main">Skip to content</a>
     {open && <div className="scrim" onClick={() => setOpen(false)} />}
@@ -143,6 +147,12 @@ export function App() {
             <Route path="/quality/inspections" element={R(<Assets.Inspections />, 'quality.read')} />
             <Route path="/quality/ncrs" element={R(<Assets.Ncrs />, 'quality.read')} />
             <Route path="/quality/checklists" element={R(<Assets.Checklists />, 'quality.read')} />
+            <Route path="/accounting/budgets" element={R(<Fin.Budgets />, 'accounting.read')} />
+            <Route path="/accounting/reconcile" element={R(<Fin.Reconcile />, 'accounting.reconcile')} />
+            <Route path="/weather" element={R(<Ins.Weather />, 'weather.read')} />
+            <Route path="/reports" element={R(<Ins.Reports />, 'reports.read', 'crops.read', 'poultry.read', 'sales.read', 'procurement.read', 'payroll.read', 'equipment.read')} />
+            <Route path="/assistant" element={R(<Ins.Assistant />, 'ai.use')} />
+            <Route path="/field" element={R(<Ins.FieldApp />, 'weather.write', 'poultry.write', 'crops.write', 'livestock.write')} />
             <Route path="/inventory/items" element={R(<Inv.Items />, 'inventory.read')} />
             <Route path="/inventory/stock" element={R(<Inv.Stock />, 'inventory.read')} />
             <Route path="/inventory/receive" element={R(<Inv.Receive />, 'inventory.receive')} />
