@@ -160,5 +160,17 @@ export function seedDemo(db: DB) {
       .run(nextSeq(db, 'qa_inspection', 'INS'), f2, bio.id, iso(-2), JSON.stringify(ans), Math.round((qs.length - 1) / qs.length * 1000) / 10, ids.fm2).lastInsertRowid);
     db.prepare("INSERT INTO qa_ncrs(ncr_no,farm_id,inspection_id,raised_date,area,description,severity,owner,due_date,raised_by) VALUES(?,?,?,?,'BIOSECURITY',?,'MAJOR','Efua Owusu',?,?)")
       .run(nextSeq(db, 'qa_ncr', 'NCR'), f2, insp, iso(-2), qs[0] + ' — Footbath dry, disinfectant not changed since Monday', iso(1), ids.fm2);
+    // ---- Weather, water, soil and budgets (Releases 9, 13). Forecasts stay off until an administrator switches them on. ----
+    db.prepare('UPDATE farms SET latitude=9.4034, longitude=-0.8424 WHERE id=?').run(f2);
+    const rain = [0, 0, 6.5, 14, 0, 0, 2, 0, 0, 22.5, 3, 0];
+    const wr = db.prepare("INSERT INTO weather_readings(farm_id,reading_date,rain_mm,temp_min,temp_max,source,user_id) VALUES(?,?,?,?,?,'MANUAL',?)");
+    rain.forEach((mm, i) => wr.run(f2, iso(-(i + 1)), mm, 22 + (i % 3), 33 + (i % 4), ids.fm2));
+    const bh = Number(db.prepare("INSERT INTO water_sources(farm_id,name,type,capacity_m3,has_meter) VALUES(?,'Borehole 1 (poultry houses)','BOREHOLE',10,1)").run(f2).lastInsertRowid);
+    const wrd = db.prepare('INSERT INTO water_readings(source_id,reading_date,meter_m3,level_pct,user_id) VALUES(?,?,?,?,?)');
+    for (let i = 7; i >= 1; i--) wrd.run(bh, iso(-i), 1240 + (7 - i) * 2.6, 70 + (i % 3) * 5, ids.fm2);
+    db.prepare("INSERT INTO soil_tests(field_id,sample_date,ph,organic_matter_pct,nitrogen_pct,phosphorus_ppm,potassium_ppm,lab,notes,user_id) VALUES((SELECT id FROM fields WHERE farm_id=? AND code='F-02'),?,5.4,1.1,0.08,6.5,92,'CSIR-SARI, Nyankpala','Acidic; consider liming before the next season',?)").run(f1, iso(-120), ids.fm1);
+    const bud = db.prepare('INSERT INTO budgets(year,account_id,farm_id,month,amount,updated_by,updated_at) VALUES(?,(SELECT id FROM accounts WHERE code=?),NULL,?,?,?,CURRENT_TIMESTAMP)');
+    const yr = Number(iso(0).slice(0, 4));
+    for (let mth = 1; mth <= 12; mth++) { bud.run(yr, '4000', mth, toMinor(mth >= 10 ? 15000 : 2000), acct); bud.run(yr, '4100', mth, toMinor(6000), acct); bud.run(yr, '5300', mth, toMinor(9500), acct); bud.run(yr, '5100', mth, toMinor(4500), acct); bud.run(yr, '5400', mth, toMinor(1200), acct); }
   })();
 }

@@ -139,10 +139,11 @@ export function productionRoutes(db: DB) {
   r.post('/crops/cycles/:id/activities', requirePerm('crops.write'), w((req, res) => {
     const c = cycleOf(req); openCycle(c);
     const b = parse(z.object({ activity_date: dateStr, type: z.enum(['LAND_PREPARATION', 'PLANTING', 'GERMINATION_CHECK', 'FERTILISING', 'SPRAYING', 'WEEDING', 'IRRIGATION', 'SCOUTING', 'INSPECTION', 'OTHER']),
-      description: z.string().trim().min(2).max(300), labour_hours: n0.default(0), other_cost: n0.default(0), findings: s(500) }), req.body);
+      description: z.string().trim().min(2).max(300), labour_hours: n0.default(0), other_cost: n0.default(0), findings: s(500),
+      latitude: z.number().min(-90).max(90).nullish(), longitude: z.number().min(-180).max(180).nullish(), gps_accuracy_m: z.number().min(0).max(100000).nullish() }), req.body);
     const aid = db.transaction(() => {
-      const x = Number(db.prepare('INSERT INTO crop_activities(cycle_id,activity_date,type,description,labour_hours,other_cost,findings,user_id) VALUES(?,?,?,?,?,?,?,?)')
-        .run(c.id, b.activity_date, b.type, b.description, b.labour_hours, toMinor(b.other_cost), b.findings, req.user!.id).lastInsertRowid);
+      const x = Number(db.prepare('INSERT INTO crop_activities(cycle_id,activity_date,type,description,labour_hours,other_cost,findings,user_id,latitude,longitude,gps_accuracy_m) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+        .run(c.id, b.activity_date, b.type, b.description, b.labour_hours, toMinor(b.other_cost), b.findings, req.user!.id, b.latitude ?? null, b.longitude ?? null, b.gps_accuracy_m ?? null).lastInsertRowid);
       if (b.type === 'PLANTING' && c.status === 'PLANNED') db.prepare("UPDATE crop_cycles SET status='ACTIVE', planting_date=COALESCE(planting_date,?) WHERE id=?").run(b.activity_date, c.id);
       audit(db, ctxOf(req), 'CREATE', 'crop_activities', x, { farmId: c.farm_id, after: { cycle: c.cycle_no, ...b } }); return x;
     })();

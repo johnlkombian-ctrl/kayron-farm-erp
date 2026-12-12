@@ -1,0 +1,14 @@
+{
+  "name": "KAYRON FARMS",
+  "short_name": "Kayron Farms",
+  "description": "Farm management for KAYRON FARMS — field capture works without signal.",
+  "start_url": "/field",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f3ec",
+  "theme_color": "#173f2b",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
