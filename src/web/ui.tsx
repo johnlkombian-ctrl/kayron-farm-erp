@@ -29,7 +29,7 @@ export function FormModal({ title, fields, initial = {}, onSubmit, onClose, subm
       const out: Record<string, any> = {};
       for (const f of fields) { const x = v[f.name]; out[f.name] = f.type === 'number' ? (x === '' ? (f.nullable ? null : undefined) : Number(x)) : f.type === 'select' && x !== '' && f.options?.every(o => typeof o.value === 'number') ? Number(x) : (x === '' && f.nullable !== false && f.type !== 'checkbox' ? (f.required ? '' : null) : x); }
       await onSubmit(out); onClose();
-    } catch (er) { toast(errMsg(er), 'err'); } finally { setBusy(false); }
+    } catch (er) { if (!(er as any)?.keepOpen) toast(errMsg(er), 'err'); } finally { setBusy(false); }
   };
   return <Modal title={title} onClose={onClose}><form onSubmit={submit}><div className="form">
     {fields.map(f => <label key={f.name} className={`f ${f.full || f.type === 'textarea' ? 'full' : ''} ${f.type === 'checkbox' ? 'ck' : ''}`}>

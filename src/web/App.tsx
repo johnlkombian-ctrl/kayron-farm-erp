@@ -10,6 +10,7 @@ import * as Inv from './pages/Inventory';
 import * as Acc from './pages/Accounting';
 import * as Adm from './pages/Admin';
 import * as Prod from './pages/Production';
+import * as Trade from './pages/Trade';
 
 function Planned({ keyName }: { keyName: string }) {
   const p = PLANNED[keyName];
@@ -22,6 +23,9 @@ function Planned({ keyName }: { keyName: string }) {
 const QUICK: { label: string; path: string; icon: string; perm: string[] }[] = [
   { label: 'Receive stock', path: '/inventory/receive', icon: 'inbox', perm: ['inventory.receive'] },
   { label: 'Issue stock', path: '/inventory/issue', icon: 'outbox', perm: ['inventory.issue'] },
+  { label: 'Sales order', path: '/sales/orders', icon: 'cart', perm: ['sales.write'] },
+  { label: 'Record customer payment', path: '/sales/invoices', icon: 'cedi', perm: ['sales.receive'] },
+  { label: 'Purchase order', path: '/procurement/orders', icon: 'truck', perm: ['procurement.write'] },
   { label: 'Payment or receipt voucher', path: '/accounting/vouchers', icon: 'ledger', perm: ['accounting.voucher'] },
   { label: 'Stocktake', path: '/inventory/stocktake', icon: 'check', perm: ['inventory.adjust'] },
   { label: 'Farms and locations', path: '/farms', icon: 'farm', perm: ['farms.write'] },
@@ -117,6 +121,13 @@ export function App() {
             <Route path="/livestock/breeding" element={R(<Prod.Breeding />, 'livestock.read')} />
             <Route path="/vet/cases" element={R(<Prod.HealthCases />, 'vet.read')} />
             <Route path="/vet/vaccinations" element={R(<Prod.Vaccinations />, 'vet.read')} />
+            <Route path="/procurement/requisitions" element={R(<Trade.Requisitions />, 'procurement.read')} />
+            <Route path="/procurement/orders" element={R(<Trade.PurchaseOrders />, 'procurement.read', 'procurement.receive')} />
+            <Route path="/procurement/bills" element={R(<Trade.Bills />, 'procurement.read', 'procurement.pay')} />
+            <Route path="/procurement/suppliers" element={R(<Trade.Suppliers />, 'procurement.read', 'procurement.pay')} />
+            <Route path="/sales/orders" element={R(<Trade.SalesOrders />, 'sales.read')} />
+            <Route path="/sales/invoices" element={R(<Trade.Invoices />, 'sales.read', 'sales.receive')} />
+            <Route path="/sales/customers" element={R(<Trade.Customers />, 'sales.read', 'sales.receive')} />
             <Route path="/inventory/items" element={R(<Inv.Items />, 'inventory.read')} />
             <Route path="/inventory/stock" element={R(<Inv.Stock />, 'inventory.read')} />
             <Route path="/inventory/receive" element={R(<Inv.Receive />, 'inventory.receive')} />

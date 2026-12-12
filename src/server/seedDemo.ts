@@ -96,5 +96,38 @@ export function seedDemo(db: DB) {
       .run(nextSeq(db, 'health_case', 'HC'), f2, flock, iso(-1), ids.fm2);
     db.prepare("INSERT INTO vaccination_plans(farm_id,subject_type,flock_id,vaccine,due_date) VALUES(?,'FLOCK',?,'Newcastle disease (booster)',?)").run(f2, flock, iso(6));
     db.prepare("INSERT INTO vaccination_plans(farm_id,subject_type,animal_id,vaccine,due_date) VALUES(?,'ANIMAL',?,'PPR',?)").run(f1, buck, iso(10));
+    // ---- Procurement and sales (Releases 7-8) ----
+    const sup = db.prepare('INSERT INTO suppliers(code,name,contact_person,phone,momo_number,payment_terms_days) VALUES(?,?,?,?,?,?)');
+    const savannah = Number(sup.run(nextSeq(db, 'supplier', 'SUP', 4), 'Savannah Agro Supplies', 'Issah Mahama', '0372 000 111', '024 000 1111', 30).lastInsertRowid);
+    const feedMill = Number(sup.run(nextSeq(db, 'supplier', 'SUP', 4), 'Tamale Feed Mills', 'Adwoa Mensah', '0372 000 222', null, 14).lastInsertRowid);
+    const cus = db.prepare('INSERT INTO customers(code,name,contact_person,phone,momo_number,credit_limit,payment_terms_days) VALUES(?,?,?,?,?,?,?)');
+    const aminu = Number(cus.run(nextSeq(db, 'customer', 'CUS', 4), 'Aminu Grains Ltd', 'Alhaji Aminu', '024 111 2222', '024 111 2222', toMinor(20000), 30).lastInsertRowid);
+    cus.run(nextSeq(db, 'customer', 'CUS', 4), 'Tamale Market egg sellers', 'Mma Fati', '020 333 4444', '020 333 4444', toMinor(3000), 7);
+    cus.run(nextSeq(db, 'customer', 'CUS', 4), 'Walk-in customer', null, null, null, 0, 0);
+    const price = db.prepare('INSERT INTO sale_prices(item_id,unit_price,updated_by) VALUES((SELECT id FROM items WHERE sku=?),?,?)');
+    price.run('EGG-0001', toMinor(65), ids.md); price.run('CRP-0001', toMinor(4.5), ids.md);
+    const rq = Number(db.prepare("INSERT INTO requisitions(req_no,farm_id,req_date,needed_by,reason,requested_by) VALUES(?,?,?,?,'Top dressing for Plot A maize',?)").run(nextSeq(db, 'requisition', 'PR'), f1, iso(-2), iso(7), ids.fm1).lastInsertRowid);
+    db.prepare('INSERT INTO requisition_lines(requisition_id,item_id,qty,est_unit_cost) VALUES(?,?,30,?)').run(rq, npk, toMinor(255));
+    const po = db.prepare("INSERT INTO purchase_orders(po_no,farm_id,supplier_id,warehouse_id,order_date,expected_date,status,total,created_by,approved_by,approved_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)");
+    const po1 = Number(po.run(nextSeq(db, 'purchase_order', 'PO'), f1, savannah, wh1, iso(-3), iso(2), 'APPROVED', toMinor(20 * 250), ids.fm1, ids.fm1, iso(-3)).lastInsertRowid);
+    db.prepare('INSERT INTO po_lines(po_id,item_id,qty,unit_cost) VALUES(?,?,20,?)').run(po1, npk, toMinor(250));
+    const po2 = Number(po.run(nextSeq(db, 'purchase_order', 'PO'), f2, feedMill, wh2, iso(-1), iso(5), 'PENDING_APPROVAL', toMinor(100 * 210), ids.fm2, null, null).lastInsertRowid);
+    db.prepare('INSERT INTO po_lines(po_id,item_id,qty,unit_cost) VALUES(?,?,100,?)').run(po2, layer, toMinor(210));
+    // A grain sale on credit, part paid by mobile money, and an unpaid service bill from the feed mill
+    const invNo = nextSeq(db, 'sales_invoice', 'INV');
+    const ij = postNew(db, { date: iso(-12), description: `Invoice ${invNo} to Aminu Grains Ltd`, source_type: 'SALES_INVOICE', farm_id: f1, reference: invNo, user_id: ids.fm1,
+      lines: [{ account_code: '1100', debit: toMinor(9000), farm_id: f1 }, { account_code: '4000', credit: toMinor(9000), farm_id: f1 }] });
+    const inv1 = Number(db.prepare('INSERT INTO sales_invoices(inv_no,customer_id,farm_id,invoice_date,due_date,total,journal_id,created_by) VALUES(?,?,?,?,?,?,?,?)').run(invNo, aminu, f1, iso(-12), iso(18), toMinor(9000), ij, ids.fm1).lastInsertRowid);
+    db.prepare("INSERT INTO sales_invoice_lines(invoice_id,description,qty,unit_price,amount,income_account_code) VALUES(?,'Maize grain, last season (kg)',2000,?,?,'4000')").run(inv1, toMinor(4.5), toMinor(9000));
+    const rcNo = nextSeq(db, 'customer_receipt', 'RCT');
+    const rj = postNew(db, { date: iso(-6), description: 'Payment from Aminu Grains Ltd (MoMo 55120)', source_type: 'CUSTOMER_RECEIPT', farm_id: f1, reference: rcNo, user_id: acct,
+      lines: [{ account_code: '1020', debit: toMinor(5000), farm_id: f1 }, { account_code: '1100', credit: toMinor(5000), farm_id: f1 }] });
+    const rc1 = Number(db.prepare("INSERT INTO customer_receipts(rcpt_no,customer_id,farm_id,receipt_date,amount,method,account_code,reference,journal_id,created_by) VALUES(?,?,?,?,?,'MOBILE_MONEY','1020','MoMo 55120',?,?)").run(rcNo, aminu, f1, iso(-6), toMinor(5000), rj, acct).lastInsertRowid);
+    db.prepare('INSERT INTO receipt_allocations(receipt_id,invoice_id,amount) VALUES(?,?,?)').run(rc1, inv1, toMinor(5000));
+    const billNo = nextSeq(db, 'supplier_bill', 'BILL');
+    const bj = postNew(db, { date: iso(-40), description: 'Supplier bill TFM-3301 from Tamale Feed Mills', source_type: 'SUPPLIER_BILL', farm_id: f2, reference: billNo, user_id: acct,
+      lines: [{ account_code: '5000', debit: toMinor(1200), farm_id: f2 }, { account_code: '2000', credit: toMinor(1200), farm_id: f2 }] });
+    const b1 = Number(db.prepare("INSERT INTO supplier_invoices(bill_no,supplier_id,supplier_invoice_no,farm_id,invoice_date,due_date,total,journal_id,created_by) VALUES(?,?,'TFM-3301',?,?,?,?,?,?)").run(billNo, feedMill, f2, iso(-40), iso(-26), toMinor(1200), bj, acct).lastInsertRowid);
+    db.prepare("INSERT INTO supplier_invoice_lines(invoice_id,description,qty,amount,expense_account_code) VALUES(?,'Feed milling and mixing service',1,?,'5000')").run(b1, toMinor(1200));
   })();
 }
